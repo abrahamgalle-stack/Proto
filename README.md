@@ -10,3 +10,7 @@ Abre `grieta/index.html` con un servidor local (por ejemplo `python3 -m http.ser
 - `js/stage3d.js`: escenario 3D con WebGL (Three.js) y resplandor: 9 mundos, uno por acto
 - `js/stage.js`: escenario 2D de respaldo si no hay WebGL
 - `js/main.js`: dibujo del tablero, controles y unión de todo
+
+### Música
+El juego busca `grieta/music/tracks.json` con las canciones (archivo, artista, título, BPM, desfase y segundos de cada drop).
+Esa carpeta no se sube al repositorio. Sin ella, suena la música sintetizada original.

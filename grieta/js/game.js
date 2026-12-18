@@ -16,6 +16,14 @@ export const PIECES = {
 // colores elegidos por Abraham: rojo, cian, púrpura, rosa, carmesí y blanco
 export const KEYS = Object.keys(PIECES);
 export const NAMES = { D: 'punto', V: 'ángulo' };
+// dificultad: g multiplica el tiempo de caída, lines = filas por nivel, lock = retraso de bloqueo (ms)
+export const DIFFS = {
+  facil: { name: 'Fácil', g: 1.35, lines: 12, lock: 650 },
+  normal: { name: 'Normal', g: 1, lines: 10, lock: 520 },
+  dificil: { name: 'Difícil', g: .72, lines: 8, lock: 420 },
+  infierno: { name: 'Infierno', g: .5, lines: 6, lock: 340 },
+};
+export const ECSTASY_MS = 25000;
 
 // Precalcula las 4 orientaciones de cada pieza girando dentro de su caja,
 // igual para todas: así las piezas nuevas giran sobre su centro como las demás.
@@ -40,16 +48,16 @@ const MISSIONS = [
 ];
 
 export class Game {
-  constructor(on) { this.on = on || (() => {}); this.best = 0; this.state = 'menu'; }
+  constructor(on) { this.on = on || (() => {}); this.best = 0; this.state = 'menu'; this.diff = DIFFS.normal; this.musicDrops = false; }
   start() {
     this.grid = Array.from({ length: H }, () => Array(W).fill(null));
     this.bag = []; this.queue = []; this.held = null; this.canHold = true;
     this.score = 0; this.lines = 0; this.level = 1; this.combo = -1; this.beatStreak = 0; this.beats = 0;
-    this.energy = 0; this.dropT = 0; this.lockT = 0; this.lockN = 0; this.climax = 0; this.lastK = null;
+    this.energy = 0; this.dropT = 0; this.lockT = 0; this.lockN = 0; this.climax = 0; this.charged = false; this.lastK = null;
     this.mission = null; this.missionsDone = 0; this.nextMission(0);
     this.spawn(this.take()); this.state = 'play';
   }
-  get mult() { return this.climax > 0 ? 2 : 1; }
+  get mult() { return this.climax > 0 ? (this.charged ? 3 : 2) : 1; }
   // bolsa de 9: cada pieza sale exactamente una vez por ronda, y nunca dos iguales seguidas entre rondas
   refill() {
     const b = KEYS.slice();
@@ -83,13 +91,14 @@ export class Game {
     if (!this.canHold) return false; const k = this.cur.k;
     this.spawn(this.held || this.take()); this.held = k; this.canHold = false; this.emit({ type: 'hold' }); return true;
   }
-  speed() { return Math.max(55, 850 * Math.pow(.86, this.level - 1)) * (this.climax > 0 ? 1.15 : 1); }
+  // en el éxtasis las piezas caen un 20% más rápido
+  speed() { return Math.max(45, 850 * Math.pow(.86, this.level - 1) * this.diff.g) / (this.climax > 0 ? 1.2 : 1); }
   tick(dt, soft, beatErr) {
     if (this.state !== 'play') return;
-    if (this.climax > 0) { this.climax -= dt; this.energy = Math.max(0, this.climax / 300); if (this.climax <= 0) { this.climax = 0; this.energy = 0; this.on({ type: 'climaxEnd' }); } }
+    if (this.climax > 0) { this.climax -= dt; this.energy = Math.max(0, this.climax / (ECSTASY_MS / 100)); if (this.climax <= 0) { this.climax = 0; this.energy = 0; this.charged = false; this.on({ type: 'climaxEnd' }); } }
     if (this.mission) { this.mission.left -= dt; if (this.mission.left <= 0) this.nextMission(); }
     this.dropT += dt * (soft ? 14 : 1);
-    if (this.onGround()) { this.lockT += dt; if (this.lockT > 520) this.lock(false, beatErr); }
+    if (this.onGround()) { this.lockT += dt; if (this.lockT > this.diff.lock) this.lock(false, beatErr); }
     while (this.state === 'play' && this.dropT >= this.speed()) { this.dropT -= this.speed(); if (this.move(0, 1)) { if (soft) this.score += 1; } else break; }
   }
   lock(hard, beatErr) {
@@ -117,7 +126,7 @@ export class Game {
       this.addEnergy([0, 8, 18, 30, 45][full.length] + this.combo * 5);
       this.on({ type: 'clear', n: full.length, rows: full, colors: rows, pts, combo: this.combo, perfect, k: c.k, cells });
       this.emit({ type: 'clear', n: full.length, combo: this.combo, k: c.k });
-      const nl = Math.floor(this.lines / 10) + 1;
+      const nl = Math.floor(this.lines / this.diff.lines) + 1;
       if (nl > L) { this.level = nl; this.on({ type: 'level', level: nl }); }
     } else { this.combo = -1; this.on({ type: 'lock', hard, cells }); }
     let height = 0; for (let y = 0; y < H; y++) if (this.grid[y].some(Boolean)) { height = H - y; break; }
@@ -125,10 +134,15 @@ export class Game {
     this.canHold = true; this.lastK = c.k; this.spawn(this.take());
   }
   addEnergy(v) {
-    if (this.climax > 0) { this.climax = Math.min(30000, this.climax + v * 100); return; }
+    if (this.climax > 0) return;
     this.energy = Math.min(100, this.energy + v);
-    if (this.energy >= 100) { this.energy = 100; this.climax = 30000; this.on({ type: 'climax' }); }
+    if (this.energy >= 100) {
+      this.energy = 100;
+      // con canciones analizadas, el éxtasis llega con el drop real; la carga llena lo sube a ×3
+      if (this.musicDrops) this.charged = true; else this.on({ type: 'full' });
+    }
   }
+  ecstasy() { if (this.state !== 'play' || this.climax > 0) return; this.climax = ECSTASY_MS; this.on({ type: 'climax', charged: this.charged }); }
   nextMission(delay = 1) {
     const pool = MISSIONS.filter(m => (!m.min || this.level >= m.min) && m.id !== this.mission?.id);
     const m = pool[Math.random() * pool.length | 0];

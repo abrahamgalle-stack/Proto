@@ -1,4 +1,4 @@
-import { Game, W, H, PIECES, shape } from './game.js';
+import { Game, W, H, PIECES, shape, DIFFS } from './game.js';
 import { Audio } from './audio.js';
 import { Stage, ACTS, hexA } from './stage.js';
 
@@ -16,7 +16,25 @@ let parts = [], pops = [], beams = [], shake = 0, boardPulse = 0, soft = false, 
 let best = 0; try { best = +localStorage.getItem('grieta-best') || 0; } catch (e) {}
 
 const game = new Game(onEvent); game.best = best; game.beatErr = () => audio.beatError();
-audio.onDrop = () => { stage.drop = true; banner('DROP', 'Puntos ×2 durante el clímax'); vibe([30, 40, 60]); };
+audio.onDrop = () => game.ecstasy();            // drop de la música sintetizada
+audio.onMusicDrop = () => game.ecstasy();       // drop real de la canción
+audio.onTrack = m => { toast('♪ ' + m.artist + ' – ' + m.title); $('song').textContent = 'Sonando: ' + m.artist + ' – ' + m.title; };
+const hasList = await audio.loadList();
+if (hasList) { $('song').textContent = `Música: ${audio.list.length} canciones de NCS (NoCopyrightSounds) en orden aleatorio`; $('skip').hidden = false; }
+// mundos en bucle aleatorio: cada uno sale una vez antes de repetir
+let worldBag = [], worldNow = 0;
+function nextWorld() {
+  if (!worldBag.length) { worldBag = ACTS.map((_, i) => i); for (let i = worldBag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [worldBag[i], worldBag[j]] = [worldBag[j], worldBag[i]]; } if (worldBag[worldBag.length - 1] === worldNow) worldBag.unshift(worldBag.pop()); }
+  return worldNow = worldBag.pop();
+}
+// dificultad recordada
+let diffKey = 'normal'; try { diffKey = localStorage.getItem('grieta-diff') || 'normal'; } catch (e) {}
+function setDiff(k) { diffKey = DIFFS[k] ? k : 'normal'; game.diff = DIFFS[diffKey]; for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === diffKey); try { localStorage.setItem('grieta-diff', diffKey); } catch (e) {} }
+setDiff(diffKey);
+for (const b of $('diff').children) b.addEventListener('click', () => setDiff(b.dataset.d));
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3500); }
+let warned = -1;
 
 // ---------- teselas de cristal precalculadas ----------
 const tiles = {};
@@ -77,11 +95,15 @@ function onEvent(e) {
     case 'lock': audio.play(e.hard ? 'hard' : 'lock'); if (e.hard) shake = Math.max(shake, 2.5); break;
     case 'level': {
       audio.setLevel(e.level); audio.setSong(e.level - 1); audio.play('level');
-      const a = (e.level - 1) % ACTS.length; stage.setAct(a); setAccent(ACTS[a].ac);
+      const a = nextWorld(); stage.setAct(a); setAccent(ACTS[a].ac);
       const name = `${ROMAN[(e.level - 1) % ROMAN.length]} · ${ACTS[a].name}`; $('act').textContent = name;
       banner('Acto ' + ROMAN[(e.level - 1) % ROMAN.length], ACTS[a].name + ' · nivel ' + e.level + ' · ♪ ' + audio.songName); break;
     }
-    case 'climax': audio.build(); banner('Clímax', 'Prepárate para el drop…'); $('energy').classList.add('hot'); break;
+    case 'full': if (!audio.track && !audio.media) { if (audio.mode === 'play') { audio.build(); banner('Carga llena', 'Prepárate para el drop…'); } } else game.ecstasy(); break;
+    case 'climax':
+      stage.drop = true; if (audio.media || audio.track) audio.mode = 'drop';
+      banner('ÉXTASIS', (e.charged ? 'Puntos ×3' : 'Puntos ×2') + ' · caídas 20% más rápidas · 25 s'); vibe([30, 40, 60]);
+      $('energy').classList.add('hot'); break;
     case 'climaxEnd': audio.endDrop(); stage.drop = false; $('energy').classList.remove('hot'); audio.setEnergy(0); break;
     case 'mission': setMission(e.m); break;
     case 'missionProgress': setMission(e.m); break;
@@ -109,7 +131,7 @@ function banner(t, s) { const b = $('banner'); b.hidden = true; void b.offsetWid
 function show(t, p, b) { $('ot').textContent = t; $('op').textContent = p; $('go').textContent = b; $('overlay').hidden = false; }
 function ui() {
   $('sc').textContent = game.score; $('lv').textContent = game.level; $('ln').textContent = game.lines;
-  $('cb').textContent = Math.max(0, game.combo); $('bt').textContent = game.beats || 0; $('hs').textContent = Math.max(best, game.score || 0);
+  $('cb').textContent = Math.max(0, game.combo || 0); $('bt').textContent = game.beats || 0; $('hs').textContent = Math.max(best, game.score || 0);
   $('pz').textContent = game.state === 'pause' ? 'Seguir' : 'Pausa';
 }
 
@@ -169,7 +191,11 @@ function loop(t) {
     game.tick(dt, soft); for (const a in rep) { rep[a].t += dt; while (rep[a] && rep[a].t >= 45) { rep[a].t -= 45; act[a](); } }
     if (soft) ui();
     $('ebar').firstElementChild.style.width = game.energy + '%';
-    $('mult').textContent = '×' + game.mult;
+    $('mult').textContent = '×' + (game.climax > 0 ? game.mult : game.charged ? 3 : 1);
+    game.musicDrops = audio.hasDrops;
+    const nd = audio.nextDropIn();
+    $('elabel').textContent = game.climax > 0 ? 'Éxtasis' : nd != null && nd < 60 ? `Drop ${Math.max(0, Math.ceil(nd))}s` : 'Carga';
+    if (nd != null && nd < 4 && nd > 0 && warned !== audio.dropIdx) { warned = audio.dropIdx; toast('Se acerca el drop…'); stage.warp = Math.max(stage.warp || 0, .25); }
     const m = game.mission; if (m) $('mbar').firstElementChild.style.width = Math.max(0, m.left / (45000 + (m.n > 1 ? 15000 : 0))) * 100 + '%';
   }
   for (const b of audio.popBeats()) { stage.beat(b); boardPulse = Math.max(boardPulse, b.soft ? .25 : .45); }
@@ -214,8 +240,10 @@ bc.addEventListener('pointerup', e => {
 function go() {
   audio.init();
   if (game.state === 'pause') { pause(); return; }
-  game.start(); audio.setLevel(1); audio.setSong(0); audio.endDrop(); audio.setEnergy(0); stage.drop = false; stage.setAct(0); setAccent(ACTS[0].ac); $('act').textContent = 'I · ' + ACTS[0].name;
-  $('overlay').hidden = true; ui(); banner('Acto I', ACTS[0].name);
+  game.diff = DIFFS[diffKey]; game.start(); audio.setLevel(1); audio.setSong(0); audio.endDrop(); audio.setEnergy(0); stage.drop = false;
+  const a = nextWorld(); stage.setAct(a); setAccent(ACTS[a].ac); $('act').textContent = 'I · ' + ACTS[a].name;
+  if (hasList) audio.playList();
+  $('overlay').hidden = true; ui(); banner('Acto I', ACTS[a].name + ' · ' + game.diff.name);
 }
 function pause() {
   if (game.state === 'play') { game.state = 'pause'; audio.suspend(); show('Pausa', 'La pista te espera.', 'Seguir'); }
@@ -229,7 +257,8 @@ $('file').addEventListener('change', async e => {
   catch (err) { $('song').textContent = 'No pude leer ese archivo de audio. Prueba con un MP3.'; }
   e.target.value = '';
 });
-$('unload').addEventListener('click', () => { audio.stopTrack(); $('unload').hidden = true; $('song').textContent = 'Música: pistas originales de techno melódico'; });
+$('unload').addEventListener('click', () => { audio.stopTrack(); $('unload').hidden = true; $('song').textContent = hasList ? 'Música: canciones de NCS en orden aleatorio' : 'Música: pistas originales de techno melódico'; if (game.state !== 'play') audio.suspend(); });
+$('skip').addEventListener('click', () => { audio.init(); if (!audio.el) { audio.playList(); } else audio.nextTrack(); if (game.state !== 'play') audio.suspend(); });
 $('pz').addEventListener('click', pause);
 $('mus').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); audio.setMusic(on); });
 $('snd').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); audio.setSfx(on); });

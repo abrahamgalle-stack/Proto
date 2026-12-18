@@ -1,5 +1,6 @@
 // Música techno melódica original y efectos, todo sintetizado con Web Audio.
 // Varias pistas (una por acto), reverb, eco y "bombeo" de pads y bajo con cada bombo.
+// Si existe music/tracks.json, suenan esas canciones en orden aleatorio, con su ritmo y sus drops ya analizados.
 // También se puede cargar una canción propia: se detecta su ritmo para el juego y las luces.
 
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -24,7 +25,51 @@ export class Audio {
     this.song = 0; this.nextSong = 0; this.bpmBoost = 0;
     this.track = null; this.src = null; this.onsets = []; this.lastOn = 0; this.avg = 0;
   }
-  get songName() { return this.track ? this.trackName : SONGS[this.nextSong].name; }
+  get songName() { return this.track ? this.trackName : this.media ? `${this.media.artist} – ${this.media.title}` : SONGS[this.nextSong].name; }
+  get hasDrops() { return !!(this.media && !this.track && this.media.drops.length); }
+
+  // ---------- lista de canciones ya analizadas (music/tracks.json) ----------
+  async loadList() {
+    try { const r = await fetch('music/tracks.json'); if (!r.ok) return false; this.list = await r.json(); this.bag = []; return this.list.length > 0; }
+    catch (e) { this.list = null; return false; }
+  }
+  // bolsa aleatoria: todas suenan una vez antes de repetir
+  pickTrack() {
+    if (!this.bag.length) {
+      this.bag = this.list.slice();
+      for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; }
+      if (this.bag[this.bag.length - 1] === this.media) this.bag.unshift(this.bag.pop());
+    }
+    return this.bag.pop();
+  }
+  playList() {
+    if (!this.list || this.track || !this.ac) return;
+    if (!this.el) {
+      this.el = new window.Audio(); this.el.preload = 'auto';
+      this.el.addEventListener('ended', () => this.nextTrack());
+      this.el.addEventListener('error', () => { this.fail = (this.fail || 0) + 1; if (this.fail < 4) this.nextTrack(); else this.stopList(); });
+      this.ac.createMediaElementSource(this.el).connect(this.trackGain);
+    }
+    this.mus.gain.setTargetAtTime(0, this.ac.currentTime, .05);
+    if (!this.media) this.nextTrack(); else this.el.play().catch(() => {});
+  }
+  nextTrack() {
+    if (!this.list || !this.el) return; const m = this.media = this.pickTrack(); this.dropIdx = 0; this.lastBeat = -1;
+    this.el.src = 'music/' + m.file; this.el.play().catch(() => {});
+    this.onTrack && this.onTrack(m);
+  }
+  stopList() { if (this.el) this.el.pause(); this.media = null; this.list = null; if (this.ac) this.mus.gain.setTargetAtTime(this.music ? .9 : 0, this.ac.currentTime, .05); }
+  // segundos hasta el próximo drop de la canción (o null)
+  nextDropIn() { if (!this.hasDrops || !this.el) return null; const d = this.media.drops[this.dropIdx]; return d == null ? null : d - this.el.currentTime; }
+  mediaTick() {
+    const m = this.media, el = this.el; if (!m || !el || el.paused) return;
+    const ct = el.currentTime, spb = 60 / m.bpm, k = Math.floor((ct - m.offset) / spb);
+    if (k > this.lastBeat && k >= 0) { this.lastBeat = k; this.beats.push({ t: this.ac.currentTime, i: (k % 4) * 4, drop: this.mode === 'drop' }); }
+    while (this.dropIdx < m.drops.length && ct > m.drops[this.dropIdx] + 2) this.dropIdx++; // drops ya pasados
+    const d = m.drops[this.dropIdx];
+    if (d != null && ct >= d - .03) { this.dropIdx++; this.onMusicDrop && this.onMusicDrop(); }
+  }
+
   init() {
     if (this.ac) { this.ac.resume(); return true; }
     try {
@@ -58,23 +103,24 @@ export class Audio {
   }
   setMusic(on) {
     this.music = on; if (!this.ac) return;
-    this.mus.gain.setTargetAtTime(on && !this.track ? .9 : 0, this.ac.currentTime, .05);
+    this.mus.gain.setTargetAtTime(on && !this.track && !this.media ? .9 : 0, this.ac.currentTime, .05);
     this.trackGain.gain.setTargetAtTime(on ? 1 : 0, this.ac.currentTime, .05);
   }
   setSfx(on) { this.sfx = on; if (this.fx) this.fx.gain.setTargetAtTime(on ? .8 : 0, this.ac.currentTime, .05); }
   setLevel(level) { this.bpmBoost = Math.min(8, level - 1); this.intensity = Math.min(3, Math.floor((level - 1) / 1.5) + 1); }
   setSong(i) { this.nextSong = i % SONGS.length; }
   setEnergy(e) { if (this.lp && this.mode !== 'drop') this.lp.frequency.setTargetAtTime(700 + e * 30, this.ac.currentTime, .3); }
-  suspend() { this.ac && this.ac.suspend(); }
-  resume() { this.ac && this.ac.resume(); }
+  suspend() { this.ac && this.ac.suspend(); this.el && this.el.pause(); }
+  resume() { this.ac && this.ac.resume(); if (this.el && this.media && !this.track) this.el.play().catch(() => {}); }
   beatError() {
+    if (this.media && this.el && !this.track) { const spb = 60 / this.media.bpm, ph = ((this.el.currentTime - this.media.offset) % spb + spb) % spb; return Math.min(ph, spb - ph); }
     if (!this.ac) return 1; const t = this.ac.currentTime; let best = 1;
     for (const b of this.beatsAll) best = Math.min(best, Math.abs(b - t));
     return best;
   }
   popBeats() {
     const out = []; if (!this.ac) return out;
-    if (this.track) this.detect();
+    if (this.track) this.detect(); else if (this.media) this.mediaTick();
     while (this.beats.length && this.beats[0].t <= this.ac.currentTime) out.push(this.beats.shift());
     return out;
   }
@@ -85,7 +131,7 @@ export class Audio {
   async loadTrack(file) {
     this.init();
     const buf = await this.ac.decodeAudioData(await file.arrayBuffer());
-    this.stopTrack(); this.track = buf; this.trackName = file.name.replace(/\.[^.]+$/, '');
+    this.stopTrack(); if (this.el) this.el.pause(); this.track = buf; this.trackName = file.name.replace(/\.[^.]+$/, '');
     this.mus.gain.setTargetAtTime(0, this.ac.currentTime, .05);
     this.beats = []; this.beatsAll = [];
     const s = this.src = this.ac.createBufferSource(); s.buffer = buf; s.loop = true;
@@ -94,8 +140,9 @@ export class Audio {
   }
   stopTrack() {
     if (this.src) { try { this.src.stop(); } catch (e) {} this.src.disconnect(); }
-    this.src = null; this.track = null;
-    if (this.ac) this.mus.gain.setTargetAtTime(this.music ? .9 : 0, this.ac.currentTime, .05);
+    const had = !!this.track; this.src = null; this.track = null;
+    if (this.ac) this.mus.gain.setTargetAtTime(this.music && !this.list ? .9 : 0, this.ac.currentTime, .05);
+    if (had && this.list) this.playList();
   }
   // detecta golpes graves (bombo) en la canción y predice los siguientes
   detect() {
@@ -123,7 +170,7 @@ export class Audio {
       const t = this.nextT, ch = S.chords[bar], I = this.mode === 'drop' ? 4 : this.intensity;
       if (this.mode === 'build' && this.step - this.buildStep >= 32) { this.mode = 'drop'; this.onDrop && this.onDrop(); }
       const building = this.mode === 'build' && this.step >= this.buildStep;
-      if (!this.track) {
+      if (!this.track && !this.media) {
         if (i % 4 === 0 && !building) { this.kick(t); this.pump(t, spb * 4); this.beats.push({ t, bar, i, drop: this.mode === 'drop' }); }
         if (building && i % 4 === 0) this.beats.push({ t, bar, i, soft: true });
         this.beatsAll = this.beatsAll.filter(b => b > ac.currentTime - 1); if (i % 4 === 0) this.beatsAll.push(t);

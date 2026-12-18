@@ -11,6 +11,12 @@ export const ACTS = [
   { name: 'Portal', ac: '#ff3df0', sky: ['#04010a', '#1a0630', '#330a4e'] },
   { name: 'Atardecer', ac: '#ff8a5c', sky: ['#1a0a24', '#6a2048', '#ff7a5c'] },
   { name: 'Simetría', ac: '#e8ecff', sky: ['#000000', '#0a0a10', '#1a1a24'] },
+  { name: 'Circuito', ac: '#ffffff', sky: ['#000000', '#0c0c0c', '#1c1c1c'] },
+  { name: 'Fuego', ac: '#ff9a3d', sky: ['#05010a', '#1a0a14', '#3a1a10'] },
+  { name: 'Matriz', ac: '#cfd6e6', sky: ['#000000', '#08080c', '#14141c'] },
+  { name: 'Infinito', ac: '#22e4ff', sky: ['#04020c', '#120a26', '#1e0c3a'] },
+  { name: 'Túnel verde', ac: '#2dffb0', sky: ['#00050a', '#021a1c', '#043a34'] },
+  { name: 'Avenida', ac: '#ff3d9a', sky: ['#01030a', '#0a0a26', '#1a0a3a'] },
 ];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

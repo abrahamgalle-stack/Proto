@@ -23,7 +23,7 @@
   </header>
   <section id="hud">
     <div id="mission"><div id="mtxt">Pulsa Jugar para empezar</div><div id="mbar"><i></i></div></div>
-    <div id="energy" aria-label="Medidor de clímax"><span>Clímax</span><div id="ebar"><i></i></div><b id="mult">×1</b></div>
+    <div id="energy" aria-label="Medidor de clímax"><span id="elabel">Carga</span><div id="ebar"><i></i></div><b id="mult">×1</b></div>
   </section>
   <main>
     <aside>
@@ -38,11 +38,12 @@
       <div id="overlay">
         <p class="tiny" id="loading">Cargando escenario 3D…</p>
         <h2 id="ot">Grieta</h2>
-        <p id="op">El eclipse abre la pista. Encaja las piezas al ritmo, cumple misiones y llena el clímax para desatar el drop.</p>
+        <p id="op">Encaja las piezas al ritmo y espera el drop: llega el éxtasis.</p>
         <button class="big" id="go">Jugar</button>
-        <div class="trk"><label class="ib" for="file">Cargar mi canción</label><input type="file" id="file" accept="audio/*" hidden><button class="ib" id="unload" hidden>Quitar</button></div>
+        <div class="diff" id="diff" role="group" aria-label="Dificultad"><button data-d="facil">Fácil</button><button data-d="normal">Normal</button><button data-d="dificil">Difícil</button><button data-d="infierno">Infierno</button></div>
+        <div class="trk"><label class="ib" for="file">Cargar mi canción</label><input type="file" id="file" accept="audio/*" hidden><button class="ib" id="unload" hidden>Quitar</button><button class="ib" id="skip" hidden>Siguiente canción</button></div>
         <p class="tiny" id="song">Música: pistas originales de techno melódico</p>
-        <p class="tiny" id="tips">Consejo: soltar una pieza justo en el golpe del bombo da puntos extra.</p>
+        <p class="tiny" id="tips">Consejo: en cada drop de la canción llega el éxtasis. Llena la carga antes y los puntos van ×3.</p>
       </div>
     </div>
     <aside>
@@ -62,6 +63,7 @@
   <div class="hint" id="kh">Flechas mover · ↑ o X girar · Z girar al revés · Espacio soltar · C guardar · P pausa</div>
 </div>
 <div id="banner" hidden></div>
+<div id="toast" hidden></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
