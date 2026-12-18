@@ -12,5 +12,5 @@ Abre `grieta/index.html` con un servidor local (por ejemplo `python3 -m http.ser
 - `js/main.js`: dibujo del tablero, controles y unión de todo
 
 ### Música
-El juego busca `grieta/music/tracks.json` con las canciones (archivo, artista, título, BPM, desfase y segundos de cada drop).
-Esa carpeta no se sube al repositorio. Sin ella, suena la música sintetizada original.
+`grieta/data/tracks.json` guarda el ritmo (BPM y desfase) y los segundos de cada drop de las canciones analizadas, sin el audio.
+El jugador carga sus canciones con "Cargar mis canciones"; se guardan en su navegador. Si una canción está en la lista, el éxtasis llega en sus drops reales; si no, el ritmo se detecta en vivo y el éxtasis llega al llenar la carga. Sin canciones suena la música sintetizada original.

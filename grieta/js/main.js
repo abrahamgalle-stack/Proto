@@ -18,9 +18,14 @@ let best = 0; try { best = +localStorage.getItem('grieta-best') || 0; } catch (e
 const game = new Game(onEvent); game.best = best; game.beatErr = () => audio.beatError();
 audio.onDrop = () => game.ecstasy();            // drop de la música sintetizada
 audio.onMusicDrop = () => game.ecstasy();       // drop real de la canción
-audio.onTrack = m => { toast('♪ ' + m.artist + ' – ' + m.title); $('song').textContent = 'Sonando: ' + m.artist + ' – ' + m.title; };
-const hasList = await audio.loadList();
-if (hasList) { $('song').textContent = `Música: ${audio.list.length} canciones de NCS (NoCopyrightSounds) en orden aleatorio`; $('skip').hidden = false; }
+audio.onTrack = m => toast('♪ ' + audio.songName + (m.drops.length ? '' : ' · ritmo en vivo'));
+await audio.loadInfo(); await audio.restoreSongs();
+function songText() {
+  const n = audio.lib.length, k = audio.matched;
+  $('song').textContent = n ? `Tus canciones: ${n} en orden aleatorio` + (k ? ` · ${k} con drops sincronizados` : '') : 'Música: pistas originales. Carga tus canciones para jugar con ellas.';
+  $('unload').hidden = $('skip').hidden = !n;
+}
+songText();
 // mundos en bucle aleatorio: cada uno sale una vez antes de repetir
 let worldBag = [], worldNow = 0;
 function nextWorld() {
@@ -99,9 +104,9 @@ function onEvent(e) {
       const name = `${ROMAN[(e.level - 1) % ROMAN.length]} · ${ACTS[a].name}`; $('act').textContent = name;
       banner('Acto ' + ROMAN[(e.level - 1) % ROMAN.length], ACTS[a].name + ' · nivel ' + e.level + ' · ♪ ' + audio.songName); break;
     }
-    case 'full': if (!audio.track && !audio.media) { if (audio.mode === 'play') { audio.build(); banner('Carga llena', 'Prepárate para el drop…'); } } else game.ecstasy(); break;
+    case 'full': if (!audio.media) { if (audio.mode === 'play') { audio.build(); banner('Carga llena', 'Prepárate para el drop…'); } } else game.ecstasy(); break;
     case 'climax':
-      stage.drop = true; if (audio.media || audio.track) audio.mode = 'drop';
+      stage.drop = true; if (audio.media) audio.mode = 'drop';
       banner('ÉXTASIS', (e.charged ? 'Puntos ×3' : 'Puntos ×2') + ' · caídas 20% más rápidas · 25 s'); vibe([30, 40, 60]);
       $('energy').classList.add('hot'); break;
     case 'climaxEnd': audio.endDrop(); stage.drop = false; $('energy').classList.remove('hot'); audio.setEnergy(0); break;
@@ -242,7 +247,7 @@ function go() {
   if (game.state === 'pause') { pause(); return; }
   game.diff = DIFFS[diffKey]; game.start(); audio.setLevel(1); audio.setSong(0); audio.endDrop(); audio.setEnergy(0); stage.drop = false;
   const a = nextWorld(); stage.setAct(a); setAccent(ACTS[a].ac); $('act').textContent = 'I · ' + ACTS[a].name;
-  if (hasList) audio.playList();
+  if (audio.hasSongs) audio.playList();
   $('overlay').hidden = true; ui(); banner('Acto I', ACTS[a].name + ' · ' + game.diff.name);
 }
 function pause() {
@@ -252,13 +257,13 @@ function pause() {
 }
 $('go').addEventListener('click', go);
 $('file').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return; $('song').textContent = 'Cargando ' + f.name + '…';
-  try { await audio.loadTrack(f); if (game.state === 'pause' || game.state === 'menu' || game.state === 'over') audio.ac.suspend(); $('song').textContent = 'Música: ' + audio.songName + ' (el ritmo se detecta solo)'; $('unload').hidden = false; }
-  catch (err) { $('song').textContent = 'No pude leer ese archivo de audio. Prueba con un MP3.'; }
-  e.target.value = '';
+  const files = [...e.target.files]; if (!files.length) return; $('song').textContent = 'Guardando ' + files.length + ' canciones…';
+  audio.init(); await audio.addSongs(files); e.target.value = '';
+  if (audio.saveFail) toast('No se pudieron guardar en este navegador: tendrás que cargarlas de nuevo la próxima vez');
+  songText(); if (game.state === 'play') audio.playList();
 });
-$('unload').addEventListener('click', () => { audio.stopTrack(); $('unload').hidden = true; $('song').textContent = hasList ? 'Música: canciones de NCS en orden aleatorio' : 'Música: pistas originales de techno melódico'; if (game.state !== 'play') audio.suspend(); });
-$('skip').addEventListener('click', () => { audio.init(); if (!audio.el) { audio.playList(); } else audio.nextTrack(); if (game.state !== 'play') audio.suspend(); });
+$('unload').addEventListener('click', async () => { await audio.clearSongs(); songText(); });
+$('skip').addEventListener('click', () => { audio.init(); if (!audio.el) audio.playList(); else audio.nextTrack(); if (game.state !== 'play') audio.suspend(); });
 $('pz').addEventListener('click', pause);
 $('mus').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); audio.setMusic(on); });
 $('snd').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); audio.setSfx(on); });

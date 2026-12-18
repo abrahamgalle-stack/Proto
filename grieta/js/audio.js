@@ -1,7 +1,7 @@
 // Música techno melódica original y efectos, todo sintetizado con Web Audio.
 // Varias pistas (una por acto), reverb, eco y "bombeo" de pads y bajo con cada bombo.
-// Si existe music/tracks.json, suenan esas canciones en orden aleatorio, con su ritmo y sus drops ya analizados.
-// También se puede cargar una canción propia: se detecta su ritmo para el juego y las luces.
+// Con canciones del jugador, suenan en orden aleatorio; si están en data/tracks.json se usan su ritmo y sus drops,
+// y si no, el ritmo se detecta en vivo.
 
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -23,52 +23,84 @@ export class Audio {
     this.step = 0; this.nextT = 0; this.timer = null;
     this.intensity = 0; this.mode = 'play'; this.beats = []; this.beatsAll = []; this.beatLen = 0.5;
     this.song = 0; this.nextSong = 0; this.bpmBoost = 0;
-    this.track = null; this.src = null; this.onsets = []; this.lastOn = 0; this.avg = 0;
+    this.track = null; this.lib = []; this.onsets = []; this.lastOn = 0; this.avg = 0;
   }
-  get songName() { return this.track ? this.trackName : this.media ? `${this.media.artist} – ${this.media.title}` : SONGS[this.nextSong].name; }
-  get hasDrops() { return !!(this.media && !this.track && this.media.drops.length); }
+  get songName() { return this.media ? (this.media.artist ? `${this.media.artist} – ${this.media.title}` : this.media.title) : SONGS[this.nextSong].name; }
+  get hasDrops() { return !!(this.media && this.media.drops.length); }
 
-  // ---------- lista de canciones ya analizadas (music/tracks.json) ----------
-  async loadList() {
-    try { const r = await fetch('music/tracks.json'); if (!r.ok) return false; this.list = await r.json(); this.bag = []; return this.list.length > 0; }
-    catch (e) { this.list = null; return false; }
+  // ---------- tus canciones ----------
+  // data/tracks.json guarda el ritmo y los drops de las canciones ya analizadas (sin el audio).
+  // El audio lo pone el jugador desde su aparato y se guarda en su propio navegador.
+  async loadInfo() { try { const r = await fetch('data/tracks.json'); this.info = r.ok ? await r.json() : []; } catch (e) { this.info = []; } }
+  norm(s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  match(name, dur) {
+    const k = this.norm(name.replace(/\.[^.]+$/, '').replace(/\s*\(\d+\)$/, ''));
+    return (this.info || []).find(t => t.keys.includes(k)) || (dur ? (this.info || []).find(t => Math.abs(t.dur - dur) < 1.2) : null) || null;
   }
+  idb(mode, fn) {
+    return new Promise((res, rej) => {
+      const o = indexedDB.open('grieta', 1);
+      o.onupgradeneeded = () => o.result.createObjectStore('songs', { keyPath: 'name' });
+      o.onerror = () => rej(o.error);
+      o.onsuccess = () => { const tx = o.result.transaction('songs', mode), r = fn(tx.objectStore('songs')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); };
+    });
+  }
+  async restoreSongs() { try { const all = await this.idb('readonly', s => s.getAll()); this.lib = (all || []).map(x => ({ name: x.name, blob: x.blob })); } catch (e) { this.lib = this.lib || []; } }
+  async addSongs(files) {
+    this.lib = this.lib || [];
+    for (const f of files) {
+      if (this.lib.some(x => x.name === f.name)) continue;
+      this.lib.push({ name: f.name, blob: f });
+      try { await this.idb('readwrite', s => s.put({ name: f.name, blob: f })); } catch (e) { this.saveFail = true; }
+    }
+    this.bag = [];
+  }
+  async clearSongs() { if (this.el) this.el.pause(); this.media = null; this.lib = []; this.bag = []; try { await this.idb('readwrite', s => s.clear()); } catch (e) {} if (this.ac) this.mus.gain.setTargetAtTime(this.music ? .9 : 0, this.ac.currentTime, .05); }
+  get hasSongs() { return !!(this.lib && this.lib.length); }
+  get matched() { return (this.lib || []).filter(x => this.match(x.name)).length; }
   // bolsa aleatoria: todas suenan una vez antes de repetir
-  pickTrack() {
-    if (!this.bag.length) {
-      this.bag = this.list.slice();
+  pickSong() {
+    if (!this.bag || !this.bag.length) {
+      this.bag = this.lib.slice();
       for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; }
-      if (this.bag[this.bag.length - 1] === this.media) this.bag.unshift(this.bag.pop());
+      if (this.bag.length > 1 && this.bag[this.bag.length - 1].name === this.media?.name) this.bag.unshift(this.bag.pop());
     }
     return this.bag.pop();
   }
   playList() {
-    if (!this.list || this.track || !this.ac) return;
+    if (!this.hasSongs || !this.ac) return;
     if (!this.el) {
       this.el = new window.Audio(); this.el.preload = 'auto';
       this.el.addEventListener('ended', () => this.nextTrack());
-      this.el.addEventListener('error', () => { this.fail = (this.fail || 0) + 1; if (this.fail < 4) this.nextTrack(); else this.stopList(); });
-      this.ac.createMediaElementSource(this.el).connect(this.trackGain);
+      this.el.addEventListener('error', () => { this.fail = (this.fail || 0) + 1; if (this.fail < 4) this.nextTrack(); });
+      this.el.addEventListener('loadedmetadata', () => { const m = this.media; if (m && !m.bpm) { const t = this.match(m.name, this.el.duration); if (t) { Object.assign(m, t); this.onTrack && this.onTrack(m); } } });
+      const src = this.ac.createMediaElementSource(this.el); src.connect(this.trackGain); src.connect(this.an);
     }
     this.mus.gain.setTargetAtTime(0, this.ac.currentTime, .05);
     if (!this.media) this.nextTrack(); else this.el.play().catch(() => {});
   }
   nextTrack() {
-    if (!this.list || !this.el) return; const m = this.media = this.pickTrack(); this.dropIdx = 0; this.lastBeat = -1;
-    this.el.src = 'music/' + m.file; this.el.play().catch(() => {});
-    this.onTrack && this.onTrack(m);
+    if (!this.hasSongs || !this.el) return;
+    const s = this.pickSong(), t = this.match(s.name);
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = URL.createObjectURL(s.blob);
+    this.media = Object.assign({ name: s.name, artist: '', title: s.name.replace(/\.[^.]+$/, ''), bpm: 0, offset: 0, drops: [] }, t || {});
+    this.dropIdx = 0; this.lastBeat = -1; this.onsets = []; this.avg = 0;
+    this.el.src = this.url; this.el.play().catch(() => {});
+    this.onTrack && this.onTrack(this.media);
   }
-  stopList() { if (this.el) this.el.pause(); this.media = null; this.list = null; if (this.ac) this.mus.gain.setTargetAtTime(this.music ? .9 : 0, this.ac.currentTime, .05); }
   // segundos hasta el próximo drop de la canción (o null)
   nextDropIn() { if (!this.hasDrops || !this.el) return null; const d = this.media.drops[this.dropIdx]; return d == null ? null : d - this.el.currentTime; }
   mediaTick() {
     const m = this.media, el = this.el; if (!m || !el || el.paused) return;
+    if (!m.bpm) { this.detect(); return; } // canción sin analizar: ritmo en vivo
     const ct = el.currentTime, spb = 60 / m.bpm, k = Math.floor((ct - m.offset) / spb);
     if (k > this.lastBeat && k >= 0) { this.lastBeat = k; this.beats.push({ t: this.ac.currentTime, i: (k % 4) * 4, drop: this.mode === 'drop' }); }
     while (this.dropIdx < m.drops.length && ct > m.drops[this.dropIdx] + 2) this.dropIdx++; // drops ya pasados
     const d = m.drops[this.dropIdx];
     if (d != null && ct >= d - .03) { this.dropIdx++; this.onMusicDrop && this.onMusicDrop(); }
   }
+
 
   init() {
     if (this.ac) { this.ac.resume(); return true; }
@@ -113,37 +145,20 @@ export class Audio {
   suspend() { this.ac && this.ac.suspend(); this.el && this.el.pause(); }
   resume() { this.ac && this.ac.resume(); if (this.el && this.media && !this.track) this.el.play().catch(() => {}); }
   beatError() {
-    if (this.media && this.el && !this.track) { const spb = 60 / this.media.bpm, ph = ((this.el.currentTime - this.media.offset) % spb + spb) % spb; return Math.min(ph, spb - ph); }
+    if (this.media && this.media.bpm && this.el) { const spb = 60 / this.media.bpm, ph = ((this.el.currentTime - this.media.offset) % spb + spb) % spb; return Math.min(ph, spb - ph); }
     if (!this.ac) return 1; const t = this.ac.currentTime; let best = 1;
     for (const b of this.beatsAll) best = Math.min(best, Math.abs(b - t));
     return best;
   }
   popBeats() {
     const out = []; if (!this.ac) return out;
-    if (this.track) this.detect(); else if (this.media) this.mediaTick();
+    if (this.media) this.mediaTick();
     while (this.beats.length && this.beats[0].t <= this.ac.currentTime) out.push(this.beats.shift());
     return out;
   }
   build() { this.mode = 'build'; this.buildStep = Math.ceil((this.step + 1) / 16) * 16; }
   endDrop() { this.mode = 'play'; }
 
-  // ---------- canción propia ----------
-  async loadTrack(file) {
-    this.init();
-    const buf = await this.ac.decodeAudioData(await file.arrayBuffer());
-    this.stopTrack(); if (this.el) this.el.pause(); this.track = buf; this.trackName = file.name.replace(/\.[^.]+$/, '');
-    this.mus.gain.setTargetAtTime(0, this.ac.currentTime, .05);
-    this.beats = []; this.beatsAll = [];
-    const s = this.src = this.ac.createBufferSource(); s.buffer = buf; s.loop = true;
-    s.connect(this.trackGain); s.connect(this.an); s.start();
-    this.onsets = []; this.avg = 0;
-  }
-  stopTrack() {
-    if (this.src) { try { this.src.stop(); } catch (e) {} this.src.disconnect(); }
-    const had = !!this.track; this.src = null; this.track = null;
-    if (this.ac) this.mus.gain.setTargetAtTime(this.music && !this.list ? .9 : 0, this.ac.currentTime, .05);
-    if (had && this.list) this.playList();
-  }
   // detecta golpes graves (bombo) en la canción y predice los siguientes
   detect() {
     const t = this.ac.currentTime; this.an.getByteFrequencyData(this.bins);
