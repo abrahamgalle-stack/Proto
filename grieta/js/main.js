@@ -46,7 +46,7 @@ function hueShift(hex, deg) {
   const [R, G, B] = h < 60 ? [c, X, 0] : h < 120 ? [X, c, 0] : h < 180 ? [0, c, X] : h < 240 ? [0, X, c] : h < 300 ? [X, 0, c] : [c, 0, X];
   return '#' + [R, G, B].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
 }
-function drawTile(x, col, px, py, s, alpha = 1, ghost) { const t = tile(col, s, ghost); x.globalAlpha = alpha; x.drawImage(t.c, px - t.pad, py - t.pad, s + t.pad * 2, s + t.pad * 2); x.globalAlpha = 1; }
+function drawTile(x, col, px, py, s, alpha = 1, ghost) { const t = tile(col, s, ghost); x.globalAlpha = ghost ? alpha : alpha * .7; x.drawImage(t.c, px - t.pad, py - t.pad, s + t.pad * 2, s + t.pad * 2); x.globalAlpha = 1; }
 
 // ---------- tamaño ----------
 function size() {
@@ -76,10 +76,10 @@ function onEvent(e) {
     }
     case 'lock': audio.play(e.hard ? 'hard' : 'lock'); if (e.hard) shake = Math.max(shake, 2.5); break;
     case 'level': {
-      audio.setLevel(e.level); audio.play('level');
+      audio.setLevel(e.level); audio.setSong(e.level - 1); audio.play('level');
       const a = (e.level - 1) % ACTS.length; stage.setAct(a); setAccent(ACTS[a].ac);
       const name = `${ROMAN[(e.level - 1) % ROMAN.length]} · ${ACTS[a].name}`; $('act').textContent = name;
-      banner('Acto ' + ROMAN[(e.level - 1) % ROMAN.length], ACTS[a].name + ' · nivel ' + e.level); break;
+      banner('Acto ' + ROMAN[(e.level - 1) % ROMAN.length], ACTS[a].name + ' · nivel ' + e.level + ' · ♪ ' + audio.songName); break;
     }
     case 'climax': audio.build(); banner('Clímax', 'Prepárate para el drop…'); $('energy').classList.add('hot'); break;
     case 'climaxEnd': audio.endDrop(); stage.drop = false; $('energy').classList.remove('hot'); audio.setEnergy(0); break;
@@ -120,7 +120,7 @@ function draw(dt, t) {
   if (shake > 0 && !reduce) bx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
   const ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#7fe7ff';
   // cristal del tablero
-  const g = bx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030ae6'); g.addColorStop(1, '#05040fd9'); bx.fillStyle = g; bx.fillRect(0, 0, w, h);
+  const g = bx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030a73'); g.addColorStop(1, '#05040f6b'); bx.fillStyle = g; bx.fillRect(0, 0, w, h);
   bx.strokeStyle = hexA('#ffffff', .05); bx.lineWidth = 1;
   for (let i = 1; i < W; i++) { bx.beginPath(); bx.moveTo(i * cs + .5, 0); bx.lineTo(i * cs + .5, h); bx.stroke(); }
   for (let j = 1; j < H; j++) { bx.beginPath(); bx.moveTo(0, j * cs + .5); bx.lineTo(w, j * cs + .5); bx.stroke(); }
@@ -214,7 +214,7 @@ bc.addEventListener('pointerup', e => {
 function go() {
   audio.init();
   if (game.state === 'pause') { pause(); return; }
-  game.start(); audio.setLevel(1); audio.endDrop(); audio.setEnergy(0); stage.drop = false; stage.setAct(0); setAccent(ACTS[0].ac); $('act').textContent = 'I · ' + ACTS[0].name;
+  game.start(); audio.setLevel(1); audio.setSong(0); audio.endDrop(); audio.setEnergy(0); stage.drop = false; stage.setAct(0); setAccent(ACTS[0].ac); $('act').textContent = 'I · ' + ACTS[0].name;
   $('overlay').hidden = true; ui(); banner('Acto I', ACTS[0].name);
 }
 function pause() {
@@ -223,6 +223,13 @@ function pause() {
   ui();
 }
 $('go').addEventListener('click', go);
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; $('song').textContent = 'Cargando ' + f.name + '…';
+  try { await audio.loadTrack(f); if (game.state === 'pause' || game.state === 'menu' || game.state === 'over') audio.ac.suspend(); $('song').textContent = 'Música: ' + audio.songName + ' (el ritmo se detecta solo)'; $('unload').hidden = false; }
+  catch (err) { $('song').textContent = 'No pude leer ese archivo de audio. Prueba con un MP3.'; }
+  e.target.value = '';
+});
+$('unload').addEventListener('click', () => { audio.stopTrack(); $('unload').hidden = true; $('song').textContent = 'Música: pistas originales de techno melódico'; });
 $('pz').addEventListener('click', pause);
 $('mus').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); audio.setMusic(on); });
 $('snd').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); audio.setSfx(on); });

@@ -5,8 +5,12 @@ export const ACTS = [
   { name: 'Túnel', ac: '#b06bff', sky: ['#020008', '#12062a', '#2a0b52'] },
   { name: 'Metrópolis', ac: '#22e4ff', sky: ['#01040a', '#061a2e', '#0b2f4a'] },
   { name: 'Cristal', ac: '#ff5ad1', sky: ['#05010a', '#1c0626', '#3a0a40'] },
+  { name: 'Cubos', ac: '#ff3dc8', sky: ['#05010a', '#1e0530', '#3a0a50'] },
   { name: 'Galaxia', ac: '#4da3ff', sky: ['#01020a', '#081236', '#151e5e'] },
+  { name: 'Hexágonos', ac: '#ff2a3d', sky: ['#060000', '#220205', '#40060c'] },
   { name: 'Portal', ac: '#ff3df0', sky: ['#04010a', '#1a0630', '#330a4e'] },
+  { name: 'Atardecer', ac: '#ff8a5c', sky: ['#1a0a24', '#6a2048', '#ff7a5c'] },
+  { name: 'Simetría', ac: '#e8ecff', sky: ['#000000', '#0a0a10', '#1a1a24'] },
 ];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

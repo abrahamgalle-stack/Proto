@@ -27,7 +27,7 @@ h1{font:400 22px/1 Michroma,sans-serif;margin:0;letter-spacing:.18em;color:#fff;
 #mult{font:400 13px Michroma,sans-serif;color:var(--ac)}
 main{flex:1;display:flex;gap:8px;justify-content:center;align-items:flex-start;width:100%;min-height:0}
 #wrap{position:relative}
-#board{display:block;border-radius:10px;background:transparent;backdrop-filter:blur(3px);box-shadow:0 0 0 1px #ffffff30,0 0 40px #0008}
+#board{display:block;border-radius:10px;background:transparent;backdrop-filter:blur(1.5px);box-shadow:0 0 0 1px #ffffff30,0 0 40px #0008}
 aside{display:flex;flex-direction:column;gap:6px;width:82px;flex:none}
 .box{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;backdrop-filter:blur(6px)}
 .lb{font-size:11px;color:var(--dim);margin-bottom:2px}
@@ -37,6 +37,7 @@ aside{display:flex;flex-direction:column;gap:6px;width:82px;flex:none}
 #overlay[hidden]{display:none}
 #overlay h2{font:400 24px/1.2 Michroma,sans-serif;margin:0;letter-spacing:.12em;color:#fff;text-shadow:0 0 18px var(--ac)}
 #overlay p{margin:0;color:#c9d3ea;max-width:250px}
+.trk{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.trk .ib{display:inline-flex;align-items:center}
 #overlay .tiny{font-size:13px;color:var(--dim)}
 .big{background:#fff;color:#04060d;border:0;border-radius:999px;font:400 15px Michroma,sans-serif;letter-spacing:.12em;height:50px;padding:0 32px;cursor:pointer;box-shadow:0 0 30px var(--ac)}
 #pad{width:100%;max-width:560px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding-top:8px}

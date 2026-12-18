@@ -1,6 +1,7 @@
 // Escenario 3D con WebGL (Three.js) y resplandor real (bloom).
 // Cinco mundos, uno por acto, inspirados en las referencias de Abraham:
-// túnel de triángulos, ciudad neón, cristales holográficos, galaxia de partículas y portal de anillos.
+// túnel de triángulos, ciudad neón, cristales holográficos, muro de cubos, galaxia de partículas,
+// hexágonos rojos, portal de anillos, ciudad al atardecer y luces simétricas.
 // Misma interfaz que Stage (stage.js): setAct, beat, shock, drop, energy, draw.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -26,7 +27,7 @@ export class Stage3D {
     this.cam = new THREE.PerspectiveCamera(60, 1, .1, 400); s.add(this.cam);
     this.U = { t: { value: 0 }, pulse: { value: 0 }, ac: { value: this.ac }, energy: { value: 0 } };
     this.smoke(); this.streaks(); this.shocks = [];
-    this.worlds = [this.tunnel(), this.city(), this.crystals(), this.galaxy(), this.portal()];
+    this.worlds = [this.tunnel(), this.city(), this.crystals(), this.cubes(), this.galaxy(), this.hexes(), this.portal(), this.sunset(), this.symmetry()];
     this.worlds.forEach((w, i) => { w.g.visible = i === 0; s.add(w.g); });
     this.comp = new EffectComposer(r);
     this.comp.addPass(new RenderPass(s, this.cam));
@@ -218,6 +219,146 @@ export class Stage3D {
     };
   }
 
+  // ---------- mundo: muro de cubos neón ----------
+  cubes() {
+    const g = new THREE.Group(), CX = mobile ? 14 : 20, CY = mobile ? 12 : 12, N = CX * CY, sz = 2;
+    const geo = new THREE.BoxGeometry(sz * .94, sz * .94, sz * .94), col = new Float32Array(N * 3), hh = new Float32Array(N).fill(1);
+    const pal = [PINK, CYAN, VIOLET, new THREE.Color('#5a2dff')];
+    for (let i = 0; i < N; i++) { const c = pal[Math.random() * pal.length | 0]; col.set([c.r, c.g, c.b], i * 3); }
+    geo.setAttribute('aCol', new THREE.InstancedBufferAttribute(col, 3)); geo.setAttribute('aH', new THREE.InstancedBufferAttribute(hh, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.U, fog: false,
+      vertexShader: `attribute vec3 aCol;varying vec2 v;varying vec3 c,nn;varying float d;
+        void main(){v=uv;c=aCol;nn=normalize(mat3(instanceMatrix)*normal);vec4 mv=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);d=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: `uniform float pulse;varying vec2 v;varying vec3 c,nn;varying float d;
+        void main(){float e=min(min(v.x,1.-v.x),min(v.y,1.-v.y));float edge=smoothstep(.07,0.,e);
+        float face=.12+.25*max(0.,nn.z)+.2*max(0.,nn.y);vec3 col=c*(face+edge*(1.1+pulse*.7));
+        gl_FragColor=vec4(col*exp(-d*.02),1.);}`,
+    });
+    const m = new THREE.InstancedMesh(geo, mat, N), T = new THREE.Object3D(), ph = Array.from({ length: N }, () => Math.random() * 6);
+    g.add(m); g.rotation.set(-.2, .18, .08);
+    return {
+      g, cam: [0, 0, 10], look: [0, 0, -18], smoke: .12,
+      tick: (dt, t, sp, P) => {
+        for (let i = 0; i < N; i++) {
+          const x = (i % CX - CX / 2 + .5) * sz, y = (Math.floor(i / CX) - CY / 2 + .5) * sz;
+          const wave = Math.sin(x * .25 + t * .9 * sp * .5) * Math.cos(y * .3 - t * .7) * 1.6 + Math.sin(ph[i] + t * 1.5) * .3 + P * (ph[i] > 4.5 ? 1.5 : 0);
+          T.position.set(x, y, -18 + wave); T.rotation.set(0, 0, 0); T.scale.set(1, 1, 1 + Math.max(0, wave) * .4); T.updateMatrix(); m.setMatrixAt(i, T.matrix);
+        }
+        m.instanceMatrix.needsUpdate = true;
+      },
+    };
+  }
+
+  // ---------- mundo: hexágonos rojos con humo ----------
+  hexes() {
+    const g = new THREE.Group();
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(140, 90), new THREE.ShaderMaterial({
+      uniforms: this.U, fog: false,
+      vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform float t,pulse,energy;varying vec2 v;
+        float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+        float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.1+3.1;a*=.5;}return s;}
+        float hexd(vec2 p){p=abs(p);return max(dot(p,normalize(vec2(1.,1.732))),p.x);}
+        void main(){vec2 p=v*.12;vec2 r=vec2(1.,1.732),hr=r*.5;vec2 a=mod(p,r)-hr,b=mod(p-hr,r)-hr;vec2 gv=dot(a,a)<dot(b,b)?a:b;
+        vec2 id=p-gv;float edge=smoothstep(.05,.0,abs(hexd(gv)-.5));
+        float lit=step(.72,h(id+floor(t*.5)));
+        float sm=fbm(v*.05+vec2(t*.05,-t*.03));sm=pow(sm,2.2)*2.;
+        vec3 red=vec3(1.,.08,.12);
+        vec3 col=red*(edge*(.18+lit*.9+pulse*.4)+sm*(.22+energy*.2));
+        gl_FragColor=vec4(col,1.);}`,
+    }));
+    plane.position.z = -30; g.add(plane);
+    // brasas
+    const N = mobile ? 300 : 600, p = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) p.set([rnd(-30, 30), rnd(-15, 15), rnd(-28, 0)], i * 3);
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: new THREE.Color(1.6, .2, .2), size: .12, ...ADD, toneMapped: false }));
+    g.add(pts);
+    return {
+      g, cam: [0, 0, 8], look: [0, 0, -30], smoke: 0,
+      tick: (dt, t, sp, P) => {
+        plane.rotation.z = Math.sin(t * .05) * .1; plane.scale.setScalar(1 + P * .01);
+        const a = pg.attributes.position.array; for (let i = 1; i < a.length; i += 3) { a[i] += dt * .002 * sp; if (a[i] > 15) a[i] = -15; } pg.attributes.position.needsUpdate = true;
+      },
+    };
+  }
+
+  // ---------- mundo: ciudad futurista al atardecer ----------
+  sunset() {
+    const g = new THREE.Group();
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(300, 160), new THREE.ShaderMaterial({
+      uniforms: this.U, fog: false,
+      vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform float t,pulse;varying vec2 v;
+        void main(){float y=v.y;vec3 c=mix(vec3(1.,.42,.36),vec3(.55,.16,.42),smoothstep(.42,.62,y));c=mix(c,vec3(.08,.06,.2),smoothstep(.6,.95,y));
+        float sun=exp(-length((v-vec2(.62,.47))*vec2(2.,1.))*18.)*(1.2+pulse*.3);c+=vec3(1.,.8,.6)*sun;
+        float bands=step(.5,fract(y*60.))*smoothstep(.5,.4,y)*.08;c-=bands;
+        gl_FragColor=vec4(c*.42,1.);}`,
+    }));
+    sky.position.set(0, 30, -120); g.add(sky);
+    // planeta con anillo
+    const planet = new THREE.Group(); planet.position.set(-40, 48, -110);
+    planet.add(new THREE.Mesh(new THREE.SphereGeometry(16, 48, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color('#3a1a4a'), fog: false })));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(20, 27, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb08a'), ...ADD, opacity: .22, side: THREE.DoubleSide, fog: false }));
+    ring.rotation.x = 1.25; planet.add(ring); g.add(planet);
+    // edificios en siluetas con ventanas cian y rosa
+    const N = mobile ? 160 : 260, geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, .5, 0);
+    const col = new Float32Array(N * 3), hh = new Float32Array(N), T = new THREE.Object3D(), mats = [];
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.U, fog: false,
+      vertexShader: `attribute vec3 aCol;attribute float aH;varying vec2 v;varying vec3 c;varying float hy,d;
+        void main(){v=uv;c=aCol;hy=position.y*aH;vec4 mv=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);d=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: `uniform float t,pulse;varying vec2 v;varying vec3 c;varying float hy,d;
+        void main(){vec2 w=vec2(v.x*5.,hy*1.2);float win=step(.6,fract(w.x))*step(.55,fract(w.y))*step(.7,fract(sin(dot(floor(w),vec2(12.9,78.2)))*437.5));
+        float top=smoothstep(.97,1.,v.y);vec3 base=vec3(.03,.02,.07);
+        vec3 col=base+c*win*(.9+pulse*.4)+c*top*.6;float haze=1.-exp(-d*.012);
+        gl_FragColor=vec4(mix(col,vec3(.22,.08,.18),haze*.7),1.);}`,
+    });
+    for (let i = 0; i < N; i++) {
+      const row = i % 4, x = rnd(-90, 90), z = -20 - row * 22 - rnd(0, 12), h = rnd(4, 18) + (Math.abs(x) < 25 ? rnd(0, 26) : 0) * (row ? 1 : .3), w = rnd(3, 7);
+      T.position.set(x, -6, z); T.scale.set(w, h, w); T.updateMatrix();
+      const c = Math.random() < .5 ? CYAN : PINK; col.set([c.r, c.g, c.b], i * 3); hh[i] = h;
+      mats.push(T.matrix.clone());
+    }
+    geo.setAttribute('aCol', new THREE.InstancedBufferAttribute(col, 3)); geo.setAttribute('aH', new THREE.InstancedBufferAttribute(hh, 1));
+    const m = new THREE.InstancedMesh(geo, mat, N); mats.forEach((mx, i) => m.setMatrixAt(i, mx));
+    // torre aguja central
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(2.4, 70, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color('#1a0e2a'), fog: false }));
+    spire.position.set(18, 28, -90); g.add(m, spire);
+    // naves que cruzan el cielo
+    const ships = Array.from({ length: 10 }, () => ({ x: rnd(-80, 80), y: rnd(4, 22), z: rnd(-70, -30), v: rnd(.01, .03) * (Math.random() < .5 ? -1 : 1) }));
+    const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(3, .08, .08), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.4, 1.6), toneMapped: false, fog: false }), ships.length);
+    g.add(sm);
+    return {
+      g, cam: [0, 2, 12], look: [0, 8, -60], smoke: 0,
+      tick: (dt, t, sp, P) => {
+        planet.rotation.y += dt * .00005;
+        ships.forEach((s, i) => { s.x += s.v * dt * sp; if (s.x > 90) s.x = -90; if (s.x < -90) s.x = 90; T.position.set(s.x, s.y, s.z); T.scale.set(1, 1, 1); T.rotation.set(0, 0, 0); T.updateMatrix(); sm.setMatrixAt(i, T.matrix); });
+        sm.instanceMatrix.needsUpdate = true;
+      },
+    };
+  }
+
+  // ---------- mundo: luces simétricas (caleidoscopio) ----------
+  symmetry() {
+    const g = new THREE.Group();
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(120, 80), new THREE.ShaderMaterial({
+      uniforms: this.U, fog: false,
+      vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform float t,pulse,energy;uniform vec3 ac;varying vec2 v;
+        void main(){vec2 p=abs(v*.06);float k=p.x+p.y;float x=fract(k*1.2-t*.35);
+        float chev=smoothstep(.06,0.,abs(x-.5))*.9;float fine=smoothstep(.02,0.,abs(fract(k*6.-t*1.4)-.5))*.25;
+        float diag=smoothstep(.015,0.,abs(p.x-p.y))*.6;
+        float shade=exp(-k*.35)*.55;
+        vec3 c=mix(vec3(.85,.88,1.),ac,.35)*(chev+fine+diag)*(.25+shade*.6+pulse*.35);
+        gl_FragColor=vec4(c,1.);}`,
+    }));
+    plane.position.z = -25; g.add(plane);
+    return { g, cam: [0, 0, 8], look: [0, 0, -25], smoke: 0, tick: (dt, t, sp, P) => { plane.rotation.z += dt * .00003 * sp; } };
+  }
+
   // ---------- interfaz ----------
   setAct(i) {
     const n = i % this.worlds.length; if (n === this.act) return;
@@ -256,7 +397,7 @@ export class Stage3D {
     this.shocks = this.shocks.filter(s => { if (s.t >= 1) { this.cam.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); return false; } return true; });
     // resplandor
     this.bloom.strength = .7 + E * .3 + P * .25 + this.flash * 1.2;
-    this.smokeM.material.uniforms.amt.value = this.act === 2 || this.act === 3 ? .22 : .1;
+    this.smokeM.material.uniforms.amt.value = w.smoke ?? (this.act === 2 || this.act === 4 ? .22 : .1);
     this.flash = Math.max(0, this.flash - dt / 450); this.warp = Math.max(0, this.warp - dt / 900);
     this.shake = Math.max(0, this.shake - dt / 3000); this.pulse = Math.max(0, P - dt / 260);
     this.comp.render();

@@ -3,16 +3,17 @@
 export const W = 10, H = 20;
 // m: celdas en estado 0; box: tamaño de la caja en la que gira la pieza
 export const PIECES = {
-  I: { m: [[0, 1], [1, 1], [2, 1], [3, 1]], box: 4, c: '#7fe7ff' },
-  O: { m: [[1, 0], [2, 0], [1, 1], [2, 1]], box: 4, c: '#ffe08a' },
-  T: { m: [[1, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#c89bff' },
-  S: { m: [[1, 0], [2, 0], [0, 1], [1, 1]], box: 3, c: '#8dffc5' },
-  Z: { m: [[0, 0], [1, 0], [1, 1], [2, 1]], box: 3, c: '#ff7a9a' },
-  J: { m: [[0, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#7f9dff' },
-  L: { m: [[2, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#ffb07a' },
-  D: { m: [[0, 0]], box: 1, c: '#ffffff' },                 // un cuadrito
-  V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#ff9be8' },  // tres en ángulo de 90°
+  I: { m: [[0, 1], [1, 1], [2, 1], [3, 1]], box: 4, c: '#1ff4ff' },
+  O: { m: [[1, 0], [2, 0], [1, 1], [2, 1]], box: 4, c: '#f4f0ff' },
+  T: { m: [[1, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#a24dff' },
+  S: { m: [[1, 0], [2, 0], [0, 1], [1, 1]], box: 3, c: '#ff5fd2' },
+  Z: { m: [[0, 0], [1, 0], [1, 1], [2, 1]], box: 3, c: '#ff2a3d' },
+  J: { m: [[0, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#c4103f' },
+  L: { m: [[2, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#1ff4ff' },
+  D: { m: [[0, 0]], box: 1, c: '#f4f0ff' },                 // un cuadrito
+  V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#ff5fd2' },  // tres en ángulo de 90°
 };
+// colores elegidos por Abraham: rojo, cian, púrpura, rosa, carmesí y blanco
 export const KEYS = Object.keys(PIECES);
 export const NAMES = { D: 'punto', V: 'ángulo' };
 
