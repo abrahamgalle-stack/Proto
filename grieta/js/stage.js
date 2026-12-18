@@ -2,11 +2,11 @@
 // láseres, niebla y público que baila con cada golpe del bombo.
 
 export const ACTS = [
-  { name: 'Despertar', ac: '#7fe7ff', sky: ['#01030a', '#06132a', '#0b2a44'] },
-  { name: 'Órbita', ac: '#ffd28a', sky: ['#050307', '#1d1209', '#3a2410'] },
-  { name: 'Eclipse', ac: '#ff7aa2', sky: ['#060208', '#1e0614', '#3a0a26'] },
-  { name: 'Éxtasis', ac: '#b69cff', sky: ['#03020a', '#120a2c', '#24124e'] },
-  { name: 'Infinito', ac: '#9dffd2', sky: ['#01060a', '#05201f', '#0a3a33'] },
+  { name: 'Túnel', ac: '#b06bff', sky: ['#020008', '#12062a', '#2a0b52'] },
+  { name: 'Metrópolis', ac: '#22e4ff', sky: ['#01040a', '#061a2e', '#0b2f4a'] },
+  { name: 'Cristal', ac: '#ff5ad1', sky: ['#05010a', '#1c0626', '#3a0a40'] },
+  { name: 'Galaxia', ac: '#4da3ff', sky: ['#01020a', '#081236', '#151e5e'] },
+  { name: 'Portal', ac: '#ff3df0', sky: ['#04010a', '#1a0630', '#330a4e'] },
 ];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

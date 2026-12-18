@@ -4,7 +4,11 @@ import { Stage, ACTS, hexA } from './stage.js';
 
 const $ = id => document.getElementById(id);
 const bc = $('board'), bx = bc.getContext('2d'), nc = $('next'), nx = nc.getContext('2d'), hc = $('hold'), hx = hc.getContext('2d');
-const audio = new Audio(), stage = new Stage($('stage'));
+const audio = new Audio();
+// escenario 3D con WebGL; si el aparato no puede, usamos el escenario 2D
+let stage;
+try { const { Stage3D } = await import('./stage3d.js'); stage = new Stage3D($('stage')); }
+catch (e) { console.warn('Escenario 3D no disponible:', e); const c = document.createElement('canvas'); c.id = 'stage'; $('stage').replaceWith(c); stage = new Stage(c); }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 let cs = 24, dpr = Math.min(2, devicePixelRatio || 1), mini = 14;
@@ -23,8 +27,9 @@ function tile(col, s, ghost) {
   const m = Math.max(1, s * .06), r = Math.max(2, s * .16), X = pad + m, Y = pad + m, Z = s - 2 * m;
   if (ghost) { x.strokeStyle = hexA(col, .55); x.lineWidth = 1.2; x.setLineDash([3, 3]); x.beginPath(); x.roundRect(X + 2, Y + 2, Z - 4, Z - 4, r); x.stroke(); }
   else {
-    x.shadowColor = col; x.shadowBlur = s * .5;
-    const g = x.createLinearGradient(X, Y, X + Z, Y + Z); g.addColorStop(0, hexA('#ffffff', .95)); g.addColorStop(.25, hexA(col, .9)); g.addColorStop(1, hexA(col, .35));
+    // cristal holográfico: degradado iridiscente alrededor del color de la pieza
+    x.shadowColor = col; x.shadowBlur = s * .55;
+    const g = x.createLinearGradient(X, Y, X + Z, Y + Z); g.addColorStop(0, hexA('#ffffff', .95)); g.addColorStop(.22, hexA(hueShift(col, 40), .9)); g.addColorStop(.55, hexA(col, .85)); g.addColorStop(1, hexA(hueShift(col, -50), .45));
     x.fillStyle = g; x.beginPath(); x.roundRect(X, Y, Z, Z, r); x.fill(); x.shadowBlur = 0;
     x.strokeStyle = hexA('#ffffff', .7); x.lineWidth = 1; x.stroke();
     // faceta interior
@@ -32,6 +37,14 @@ function tile(col, s, ghost) {
     x.fillStyle = hexA('#000000', .12); x.beginPath(); x.moveTo(X + Z * .15, Y + Z * .85); x.lineTo(X + Z * .85, Y + Z * .85); x.lineTo(X + Z * .5, Y + Z * .5); x.closePath(); x.fill();
   }
   return tiles[key] = { c, pad };
+}
+function hueShift(hex, deg) {
+  const n = parseInt(hex.slice(1), 16); let r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return hex;
+  const s = d / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + deg + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s, X = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [R, G, B] = h < 60 ? [c, X, 0] : h < 120 ? [X, c, 0] : h < 180 ? [0, c, X] : h < 240 ? [0, X, c] : h < 300 ? [X, 0, c] : [c, 0, X];
+  return '#' + [R, G, B].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
 }
 function drawTile(x, col, px, py, s, alpha = 1, ghost) { const t = tile(col, s, ghost); x.globalAlpha = alpha; x.drawImage(t.c, px - t.pad, py - t.pad, s + t.pad * 2, s + t.pad * 2); x.globalAlpha = 1; }
 
@@ -107,7 +120,7 @@ function draw(dt, t) {
   if (shake > 0 && !reduce) bx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
   const ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#7fe7ff';
   // cristal del tablero
-  const g = bx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#03050cb8'); g.addColorStop(1, hexA(ac, .12)); bx.fillStyle = g; bx.fillRect(0, 0, w, h);
+  const g = bx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030ae6'); g.addColorStop(1, '#05040fd9'); bx.fillStyle = g; bx.fillRect(0, 0, w, h);
   bx.strokeStyle = hexA('#ffffff', .05); bx.lineWidth = 1;
   for (let i = 1; i < W; i++) { bx.beginPath(); bx.moveTo(i * cs + .5, 0); bx.lineTo(i * cs + .5, h); bx.stroke(); }
   for (let j = 1; j < H; j++) { bx.beginPath(); bx.moveTo(0, j * cs + .5); bx.lineTo(w, j * cs + .5); bx.stroke(); }
@@ -219,6 +232,7 @@ if (matchMedia('(hover: none)').matches) $('kh').textContent = 'Toca el tablero 
 // conservar la partida si la página se actualiza
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => (game.state === 'play' || game.state === 'pause') ? game.snapshot() : {});
+$('loading')?.remove();
 function boot(d) {
   if (d && d.grid) { game.restore(d); show('Pausa', 'La pista te espera.', 'Seguir'); const a = (game.level - 1) % ACTS.length; stage.setAct(a); stage.mix = 1; setAccent(ACTS[a].ac); }
   ui(); size(); requestAnimationFrame(loop);
