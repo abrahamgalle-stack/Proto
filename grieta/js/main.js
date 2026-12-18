@@ -279,3 +279,10 @@ function boot(d) {
   ui(); size(); requestAnimationFrame(loop);
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+
+// app instalable: guarda el juego para usarlo sin internet (fuera del visor de Claude)
+if ('serviceWorker' in navigator && !hot) navigator.serviceWorker.register('sw.js').catch(() => {});
+// mantener la pantalla encendida mientras se juega
+let lock = null;
+async function keepAwake() { try { if (!lock && navigator.wakeLock && game.state === 'play') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch (e) {} }
+setInterval(() => { if (game.state === 'play') keepAwake(); else if (lock) { lock.release().catch(() => {}); lock = null; } }, 2000);
