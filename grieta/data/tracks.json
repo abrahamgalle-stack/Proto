@@ -1,0 +1,242 @@
+[
+ {
+  "artist": "Ahrix",
+  "title": "ASTRA",
+  "dur": 169.3,
+  "bpm": 128.0,
+  "offset": 0.412,
+  "drops": [
+   30.41,
+   90.41
+  ],
+  "keys": [
+   "ahrixastra"
+  ]
+ },
+ {
+  "artist": "CXSMPX",
+  "title": "control",
+  "dur": 220.9,
+  "bpm": 106.5,
+  "offset": 0.534,
+  "drops": [
+   36.59,
+   144.76
+  ],
+  "keys": [
+   "cxsmpxcontrol"
+  ]
+ },
+ {
+  "artist": "Culture Code, KARRA, Alximo",
+  "title": "Make Me Move (feat. KARRA) (Alximo Remix)",
+  "dur": 140.3,
+  "bpm": 106.65,
+  "offset": 0.128,
+  "drops": [
+   42.88,
+   105.89
+  ],
+  "keys": [
+   "culturecodekarraalximomakememovefeatkarraalximoremix"
+  ]
+ },
+ {
+  "artist": "Diviners, Harley Bird, DiversionZ",
+  "title": "Falling (Kanzu & Daniel Ruh Remix)",
+  "dur": 159.8,
+  "bpm": 116.65,
+  "offset": 0.104,
+  "drops": [
+   61.83,
+   129.72
+  ],
+  "keys": [
+   "divinersharleybirddiversionzfallingkanzudanielruhremix"
+  ]
+ },
+ {
+  "artist": "Egzod, Lost Sky, Alaina Cross",
+  "title": "Fight In Me",
+  "dur": 192.9,
+  "bpm": 145.0,
+  "offset": 0.383,
+  "drops": [
+   20.25,
+   96.38
+  ],
+  "keys": [
+   "egzodlostskyalainacrossfightinme"
+  ]
+ },
+ {
+  "artist": "FLOTE, Fendy Cisneros, Luxtides",
+  "title": "Deep End",
+  "dur": 261.0,
+  "bpm": 160.0,
+  "offset": 0.325,
+  "drops": [
+   34.83,
+   132.33,
+   190.83
+  ],
+  "keys": [
+   "flotefendycisnerosluxtidesdeepend"
+  ]
+ },
+ {
+  "artist": "Julian",
+  "title": "UNDERGROUND",
+  "dur": 189.3,
+  "bpm": 137.0,
+  "offset": 0.412,
+  "drops": [
+   58.22,
+   149.32
+  ],
+  "keys": [
+   "julianunderground"
+  ]
+ },
+ {
+  "artist": "LÖVI",
+  "title": "virtual love 2001",
+  "dur": 204.5,
+  "bpm": 118.0,
+  "offset": 0.209,
+  "drops": [
+   57.16,
+   136.48
+  ],
+  "keys": [
+   "lvivirtuallove2001"
+  ]
+ },
+ {
+  "artist": "Narvent, Axstin",
+  "title": "Cloud 9",
+  "dur": 119.9,
+  "bpm": 131.35,
+  "offset": 0.395,
+  "drops": [
+   29.63,
+   84.44
+  ],
+  "keys": [
+   "narventaxstincloud9"
+  ]
+ },
+ {
+  "artist": "ROY KNOX, Ellen Louise",
+  "title": "The Fall",
+  "dur": 163.2,
+  "bpm": 150.0,
+  "offset": 0.348,
+  "drops": [
+   41.95
+  ],
+  "keys": [
+   "royknoxellenlouisethefall"
+  ]
+ },
+ {
+  "artist": "Rival, Biometrix, CRVN",
+  "title": "Nobody Around",
+  "dur": 198.9,
+  "bpm": 116.65,
+  "offset": 0.447,
+  "drops": [
+   49.83,
+   125.95
+  ],
+  "keys": [
+   "rivalbiometrixcrvnnobodyaround"
+  ]
+ },
+ {
+  "artist": "SAY3AM, CXSMPX",
+  "title": "liar",
+  "dur": 161.8,
+  "bpm": 149.35,
+  "offset": 0.099,
+  "drops": [
+   33.84,
+   120.62
+  ],
+  "keys": [
+   "say3amcxsmpxliar"
+  ]
+ },
+ {
+  "artist": "Tetrix Bass, ROY KNOX, Ellen Louise",
+  "title": "When I'm Gone (Feat. Ellen Louise)",
+  "dur": 217.6,
+  "bpm": 150.0,
+  "offset": 0.348,
+  "drops": [
+   25.95,
+   128.35,
+   179.55
+  ],
+  "keys": [
+   "tetrixbassroyknoxellenlouisewhenimgonefeatellenlouise",
+   "tetrixbassroyknoxwhenimgonefeatellenlouise"
+  ]
+ },
+ {
+  "artist": "WHVTHEDUCK",
+  "title": "underskin",
+  "dur": 205.9,
+  "bpm": 115.0,
+  "offset": 0.209,
+  "drops": [
+   50.3,
+   117.08
+  ],
+  "keys": [
+   "whvtheduckunderskin"
+  ]
+ },
+ {
+  "artist": "MXRCURY, ZEXSING, Pharmagut",
+  "title": "Overdrive",
+  "dur": 117.4,
+  "bpm": 135.0,
+  "offset": 0.389,
+  "drops": [
+   21.72
+  ],
+  "keys": [
+   "mxrcuryzexsingpharmagutoverdrive",
+   "zexsingmxrcurypharmagutoverdrive"
+  ]
+ },
+ {
+  "artist": "onte",
+  "title": "halcyon",
+  "dur": 191.0,
+  "bpm": 132.0,
+  "offset": 0.401,
+  "drops": [
+   29.49,
+   145.86
+  ],
+  "keys": [
+   "ontehalcyon"
+  ]
+ },
+ {
+  "artist": "tonytonychopper999",
+  "title": "GIVE ME A SIGN",
+  "dur": 145.5,
+  "bpm": 110.0,
+  "offset": 0.493,
+  "drops": [
+   33.22,
+   83.4
+  ],
+  "keys": [
+   "tonytonychopper999givemeasign"
+  ]
+ }
+]
