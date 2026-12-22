@@ -33,10 +33,8 @@ function nextWorld() {
   return worldNow = worldBag.pop();
 }
 // dificultad recordada
-let diffKey = 'normal'; try { diffKey = localStorage.getItem('grieta-diff') || 'normal'; } catch (e) {}
-function setDiff(k) { diffKey = DIFFS[k] ? k : 'normal'; game.diff = DIFFS[diffKey]; for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === diffKey); try { localStorage.setItem('grieta-diff', diffKey); } catch (e) {} }
-setDiff(diffKey);
-for (const b of $('diff').children) b.addEventListener('click', () => setDiff(b.dataset.d));
+// una sola dificultad: Normal
+game.diff = DIFFS.normal;
 let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3500); }
 let warned = -1;
@@ -107,9 +105,10 @@ function onEvent(e) {
     case 'full': if (!audio.media) { if (audio.mode === 'play') { audio.build(); banner('Carga llena', 'Prepárate para el drop…'); } } else game.ecstasy(); break;
     case 'climax':
       stage.drop = true; if (audio.media) audio.mode = 'drop';
-      banner('ÉXTASIS', (e.charged ? 'Puntos ×3' : 'Puntos ×2') + ' · caídas 20% más rápidas · 25 s'); vibe([30, 40, 60]);
+      banner('ÉXTASIS', '3 piezas a la vez · ' + (e.charged ? 'puntos ×3' : 'puntos ×2') + ' · 25 s'); vibe([30, 40, 60]);
       $('energy').classList.add('hot'); break;
     case 'climaxEnd': audio.endDrop(); stage.drop = false; $('energy').classList.remove('hot'); audio.setEnergy(0); break;
+    case 'group': toast(e.join ? 'Éxtasis: 3 piezas juntas, sin girar' : 'Éxtasis: 3 piezas separadas, sin girar'); break;
     case 'mission': setMission(e.m); break;
     case 'missionProgress': setMission(e.m); break;
     case 'missionDone': audio.play('mission'); $('mission').classList.add('done'); $('mtxt').textContent = `✓ ${e.m.t}  +${e.pts}`; $('mbar').firstElementChild.style.width = '100%'; setTimeout(() => $('mission').classList.remove('done'), 1200); vibe(30); break;
@@ -154,9 +153,9 @@ function draw(dt, t) {
   if (game.grid) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = game.grid[y][x]; if (c) drawTile(bx, c, x * cs, y * cs, cs); }
     if (game.cur && game.state !== 'over') {
-      const col = PIECES[game.cur.k].c, gy = game.ghostY();
-      for (const [a, b] of game.cells(game.cur, game.cur.x, gy)) if (b >= 0) drawTile(bx, col, a * cs, b * cs, cs, 1, true);
-      for (const [a, b] of game.cells()) if (b >= 0) drawTile(bx, col, a * cs, b * cs, cs);
+      const act = game.active();
+      for (const p of act) for (const [a, b] of p.ghost) if (b >= 0) drawTile(bx, PIECES[p.k].c, a * cs, b * cs, cs, 1, true);
+      for (const p of act) for (const [a, b] of p.cells) if (b >= 0) drawTile(bx, PIECES[p.k].c, a * cs, b * cs, cs);
     }
   }
   bx.globalCompositeOperation = 'lighter';
@@ -213,7 +212,7 @@ function loop(t) {
 // ---------- controles ----------
 const act = {
   left: () => game.move(-1, 0) && audio.play('move'), right: () => game.move(1, 0) && audio.play('move'),
-  rot: () => game.turn(1) && audio.play('rot'), rotl: () => game.turn(-1) && audio.play('rot'),
+  rot: () => game.turn(1) ? audio.play('rot') : game.group && audio.play('move'), rotl: () => game.turn(-1) ? audio.play('rot') : game.group && audio.play('move'),
   drop: () => game.hard(), hold: () => game.hold() && audio.play('hold'),
 };
 function press(a) { if (game.state !== 'play') return; if (a === 'down') { soft = true; return; } act[a](); if (a === 'left' || a === 'right') rep[a] = { t: -170 }; ui(); }
@@ -245,10 +244,10 @@ bc.addEventListener('pointerup', e => {
 function go() {
   audio.init();
   if (game.state === 'pause') { pause(); return; }
-  game.diff = DIFFS[diffKey]; game.start(); audio.setLevel(1); audio.setSong(0); audio.endDrop(); audio.setEnergy(0); stage.drop = false;
+  game.diff = DIFFS.normal; game.start(); audio.setLevel(1); audio.setSong(0); audio.endDrop(); audio.setEnergy(0); stage.drop = false;
   const a = nextWorld(); stage.setAct(a); setAccent(ACTS[a].ac); $('act').textContent = 'I · ' + ACTS[a].name;
   if (audio.hasSongs) audio.playList();
-  $('overlay').hidden = true; ui(); banner('Acto I', ACTS[a].name + ' · ' + game.diff.name);
+  $('overlay').hidden = true; ui(); banner('Acto I', ACTS[a].name);
 }
 function pause() {
   if (game.state === 'play') { game.state = 'pause'; audio.suspend(); show('Pausa', 'La pista te espera.', 'Seguir'); }
