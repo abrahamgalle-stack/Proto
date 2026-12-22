@@ -23,7 +23,7 @@ export const DIFFS = {
   dificil: { name: 'Difícil', g: .72, lines: 8, lock: 420 },
   infierno: { name: 'Infierno', g: .5, lines: 6, lock: 340 },
 };
-export const ECSTASY_MS = 25000;
+// el éxtasis dura lo que tardan en caer sus 3 piezas
 
 // Precalcula las 4 orientaciones de cada pieza girando dentro de su caja,
 // igual para todas: así las piezas nuevas giran sobre su centro como las demás.
@@ -96,7 +96,7 @@ export class Game {
   speed() { return Math.max(45, 850 * Math.pow(.86, this.level - 1) * this.diff.g) / (this.climax > 0 ? 1.2 : 1); }
   tick(dt, soft, beatErr) {
     if (this.state !== 'play') return;
-    if (this.climax > 0) { this.climax -= dt; this.energy = Math.max(0, this.climax / (ECSTASY_MS / 100)); if (this.climax <= 0) { this.climax = 0; this.energy = 0; this.charged = false; this.on({ type: 'climaxEnd' }); } }
+    if (this.climax > 0) this.energy = this.group ? this.group.parts.length / 3 * 100 : 100;
     if (this.mission) { this.mission.left -= dt; if (this.mission.left <= 0) this.nextMission(); }
     this.dropT += dt * (soft ? 14 : 1); this.soft = soft;
     if (this.group) { this.gTick(dt); return; }
@@ -201,9 +201,10 @@ export class Game {
     // las que siguen cayendo no pueden quedar dentro de bloques que bajaron al limpiar filas
     for (const p of G.parts) while (this.pHit(p, p.x, p.y) && p.y > -6) p.y--;
     if (G.parts.length) { this.cur = G.parts[0]; return; }
-    this.group = null; this.canHold = true; this.next();
+    this.group = null; this.canHold = true; this.endEcstasy(); this.next();
   }
-  next() { if (this.climax > 0) this.spawnGroup(); else this.spawn(this.take()); }
+  next() { this.spawn(this.take()); }
+  endEcstasy() { if (this.climax <= 0) return; this.climax = 0; this.energy = 0; this.charged = false; this.on({ type: 'climaxEnd' }); }
   // piezas activas para dibujar: celdas y su sombra
   active() {
     if (this.group) return this.group.parts.map(p => ({ k: p.k, cells: this.cellsOf(p), ghost: this.cellsOf(p, p.x, this.group.join ? p.y + Math.min(...this.group.parts.map(q => this.pGhost(q) - q.y)) : this.pGhost(p)) }));
@@ -219,7 +220,13 @@ export class Game {
       if (this.musicDrops) this.charged = true; else this.on({ type: 'full' });
     }
   }
-  ecstasy() { if (this.state !== 'play' || this.climax > 0) return; this.climax = ECSTASY_MS; this.on({ type: 'climax', charged: this.charged }); }
+  // el éxtasis cambia la pieza actual por un grupo de 3 piezas; termina cuando las 3 se fijan
+  ecstasy() {
+    if (this.state !== 'play' || this.climax > 0 || this.group) return;
+    this.climax = 1; this.on({ type: 'climax', charged: this.charged });
+    if (this.cur) this.queue.unshift(this.cur.k);
+    this.spawnGroup();
+  }
   nextMission(delay = 1) {
     const pool = MISSIONS.filter(m => (!m.min || this.level >= m.min) && m.id !== this.mission?.id);
     const m = pool[Math.random() * pool.length | 0];
