@@ -46,7 +46,8 @@ function tile(col, s, ghost) {
   const pad = Math.ceil(s * .4), c = document.createElement('canvas'), S = s + pad * 2;
   c.width = c.height = S * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr);
   const m = Math.max(1, s * .06), r = Math.max(2, s * .16), X = pad + m, Y = pad + m, Z = s - 2 * m;
-  if (ghost) { x.strokeStyle = hexA(col, .55); x.lineWidth = 1.2; x.setLineDash([3, 3]); x.beginPath(); x.roundRect(X + 2, Y + 2, Z - 4, Z - 4, r); x.stroke(); }
+  // sombra de caída: 70% más brillante que antes, con relleno suave y halo para que resalte
+  if (ghost) { x.shadowColor = col; x.shadowBlur = s * .35; x.fillStyle = hexA(col, .16); x.beginPath(); x.roundRect(X + 2, Y + 2, Z - 4, Z - 4, r); x.fill(); x.strokeStyle = hexA(col, .94); x.lineWidth = 1.6; x.setLineDash([3, 3]); x.stroke(); x.shadowBlur = 0; }
   else {
     // cristal holográfico: degradado iridiscente alrededor del color de la pieza
     x.shadowColor = col; x.shadowBlur = s * .55;
@@ -105,10 +106,9 @@ function onEvent(e) {
     case 'full': if (!audio.media) { if (audio.mode === 'play') { audio.build(); banner('Carga llena', 'Prepárate para el drop…'); } } else game.ecstasy(); break;
     case 'climax':
       stage.drop = true; if (audio.media) audio.mode = 'drop';
-      banner('ÉXTASIS', '3 piezas a la vez · ' + (e.charged ? 'puntos ×3' : 'puntos ×2')); vibe([30, 40, 60]);
+      banner('ÉXTASIS', '15 s · caída ×3 · ' + (e.charged ? 'puntos ×3' : 'puntos ×2')); vibe([30, 40, 60]);
       $('energy').classList.add('hot'); break;
     case 'climaxEnd': audio.endDrop(); stage.drop = false; $('energy').classList.remove('hot'); audio.setEnergy(0); break;
-    case 'group': toast(e.join ? 'Éxtasis: 3 piezas juntas, sin girar' : 'Éxtasis: 3 piezas separadas, sin girar'); break;
     case 'mission': setMission(e.m); break;
     case 'missionProgress': setMission(e.m); break;
     case 'missionDone': audio.play('mission'); $('mission').classList.add('done'); $('mtxt').textContent = `✓ ${e.m.t}  +${e.pts}`; $('mbar').firstElementChild.style.width = '100%'; setTimeout(() => $('mission').classList.remove('done'), 1200); vibe(30); break;
@@ -146,7 +146,7 @@ function draw(dt, t) {
   if (shake > 0 && !reduce) bx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
   const ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#7fe7ff';
   // cristal del tablero
-  const g = bx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030a73'); g.addColorStop(1, '#05040f6b'); bx.fillStyle = g; bx.fillRect(0, 0, w, h);
+  const g = bx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030a5c'); g.addColorStop(1, '#05040f56'); bx.fillStyle = g; bx.fillRect(0, 0, w, h);
   bx.strokeStyle = hexA('#ffffff', .05); bx.lineWidth = 1;
   for (let i = 1; i < W; i++) { bx.beginPath(); bx.moveTo(i * cs + .5, 0); bx.lineTo(i * cs + .5, h); bx.stroke(); }
   for (let j = 1; j < H; j++) { bx.beginPath(); bx.moveTo(0, j * cs + .5); bx.lineTo(w, j * cs + .5); bx.stroke(); }
@@ -212,7 +212,7 @@ function loop(t) {
 // ---------- controles ----------
 const act = {
   left: () => game.move(-1, 0) && audio.play('move'), right: () => game.move(1, 0) && audio.play('move'),
-  rot: () => game.turn(1) ? audio.play('rot') : game.group && audio.play('move'), rotl: () => game.turn(-1) ? audio.play('rot') : game.group && audio.play('move'),
+  rot: () => game.turn(1) && audio.play('rot'), rotl: () => game.turn(-1) && audio.play('rot'),
   drop: () => game.hard(), hold: () => game.hold() && audio.play('hold'),
 };
 function press(a) { if (game.state !== 'play') return; if (a === 'down') { soft = true; return; } act[a](); if (a === 'left' || a === 'right') rep[a] = { t: -170 }; ui(); }
