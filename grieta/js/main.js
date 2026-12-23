@@ -76,7 +76,7 @@ function size() {
   const pad = $('pad'), padH = getComputedStyle(pad).display === 'none' ? 0 : pad.offsetHeight + $('kh').offsetHeight;
   const top = document.querySelector('header').offsetHeight + $('hud').offsetHeight;
   const aw = document.querySelector('aside').offsetWidth;
-  const availH = innerHeight - top - padH - 26, availW = Math.min(innerWidth, 560) - aw * 2 - 30;
+  const availH = innerHeight - top - padH - 26, availW = Math.min(innerWidth, 560) - aw - 24;
   cs = Math.max(12, Math.floor(Math.min(availH / H, availW / W)));
   bc.style.width = cs * W + 'px'; bc.style.height = cs * H + 'px'; bc.width = cs * W * dpr; bc.height = cs * H * dpr; bx.setTransform(dpr, 0, 0, dpr, 0, 0);
   mini = Math.min(16, Math.floor((aw - 10) / 4.4), Math.floor(cs * .7));
