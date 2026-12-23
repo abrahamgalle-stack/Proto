@@ -27,15 +27,14 @@ h1{font:400 22px/1 Michroma,sans-serif;margin:0;letter-spacing:.18em;color:#fff;
 #mult{font:400 13px Michroma,sans-serif;color:var(--ac)}
 main{flex:1;display:flex;gap:8px;justify-content:center;align-items:flex-start;width:100%;min-height:0}
 #wrap{position:relative}
-/* borde neón arcoíris en tonos oscuros que gira alrededor del tablero */
-@property --rim{syntax:'<angle>';inherits:false;initial-value:0deg}
+/* borde neón arcoíris en tonos oscuros; gira y destella con cada golpe de la música (main.js mueve --rim y --rp) */
+@property --rim{syntax:'<angle>';inherits:true;initial-value:0deg}
+@property --rp{syntax:'<number>';inherits:true;initial-value:0}
 #wrap::before,#wrap::after{content:'';position:absolute;inset:-3px;border-radius:13px;padding:3px;pointer-events:none;z-index:1;
-  background:conic-gradient(from var(--rim),#9b0a2e,#8a3a00,#6b6300,#0a6b3a,#0a5f7a,#1a2f9b,#5a12a0,#8a0f6e,#9b0a2e);
+  background:conic-gradient(from var(--rim),#d90e40,#c25100,#968a00,#0e9651,#0e85ab,#2442d9,#7e19e0,#c2159a,#d90e40);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-  animation:rim 6s linear infinite}
-#wrap::after{inset:-5px;padding:5px;border-radius:15px;filter:blur(7px);opacity:.85}
-@keyframes rim{to{--rim:360deg}}
-@media (prefers-reduced-motion:reduce){#wrap::before,#wrap::after{animation-duration:30s}}
+  filter:brightness(calc(1 + var(--rp) * .7))}
+#wrap::after{inset:-6px;padding:6px;border-radius:16px;filter:blur(8px) brightness(calc(1 + var(--rp)));opacity:calc(.9 + var(--rp) * .1)}
 #board{display:block;border-radius:10px;background:transparent;backdrop-filter:blur(1.5px);box-shadow:0 0 0 1px #ffffff30,0 0 40px #0008}
 aside{display:flex;flex-direction:column;gap:6px;width:82px;flex:none}
 .box{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;backdrop-filter:blur(6px)}
