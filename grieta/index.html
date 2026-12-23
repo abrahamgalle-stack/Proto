@@ -34,13 +34,6 @@
     <div id="energy" aria-label="Medidor de clímax"><span id="elabel">Carga</span><div id="ebar"><i></i></div><b id="mult">×1</b></div>
   </section>
   <main>
-    <aside>
-      <div class="box"><div class="lb">Guardada</div><canvas id="hold"></canvas></div>
-      <div class="box"><div class="lb">Puntos</div><div class="val" id="sc">0</div></div>
-      <div class="box"><div class="lb">Filas</div><div class="val" id="ln">0</div></div>
-      <div class="box"><div class="lb">Combo</div><div class="val" id="cb">0</div></div>
-      <div class="box"><div class="lb">Récord</div><div class="val" id="hs">0</div></div>
-    </aside>
     <div id="wrap">
       <canvas id="board"></canvas>
       <div id="overlay">
@@ -53,10 +46,16 @@
         <p class="tiny" id="tips">Consejo: en cada drop llega el éxtasis: 15 segundos con las piezas cayendo 3 veces más rápido. Llena la carga antes y los puntos van ×3.</p>
       </div>
     </div>
+    <!-- todos los cuadros van a la derecha para dejarle más espacio al tablero -->
     <aside>
       <div class="box"><div class="lb">Siguientes</div><canvas id="next"></canvas></div>
+      <div class="box"><div class="lb">Guardada</div><canvas id="hold"></canvas></div>
+      <div class="box"><div class="lb">Puntos</div><div class="val" id="sc">0</div></div>
       <div class="box"><div class="lb">Nivel</div><div class="val" id="lv">1</div></div>
+      <div class="box"><div class="lb">Filas</div><div class="val" id="ln">0</div></div>
+      <div class="box"><div class="lb">Combo</div><div class="val" id="cb">0</div></div>
       <div class="box"><div class="lb">En ritmo</div><div class="val" id="bt">0</div></div>
+      <div class="box"><div class="lb">Récord</div><div class="val" id="hs">0</div></div>
     </aside>
   </main>
   <div id="pad">

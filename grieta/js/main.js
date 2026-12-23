@@ -12,6 +12,7 @@ catch (e) { console.warn('Escenario 3D no disponible:', e); const c = document.c
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 let cs = 24, dpr = Math.min(2, devicePixelRatio || 1), mini = 14;
+let rimAng = 0, rimKick = 0; const wrapEl = document.getElementById('wrap');
 let parts = [], pops = [], beams = [], shake = 0, boardPulse = 0, soft = false, rep = {}, last = 0;
 let best = 0; try { best = +localStorage.getItem('grieta-best') || 0; } catch (e) {}
 
@@ -75,7 +76,7 @@ function size() {
   const pad = $('pad'), padH = getComputedStyle(pad).display === 'none' ? 0 : pad.offsetHeight + $('kh').offsetHeight;
   const top = document.querySelector('header').offsetHeight + $('hud').offsetHeight;
   const aw = document.querySelector('aside').offsetWidth;
-  const availH = innerHeight - top - padH - 26, availW = Math.min(innerWidth, 560) - aw * 2 - 30;
+  const availH = innerHeight - top - padH - 26, availW = Math.min(innerWidth, 560) - aw - 24;
   cs = Math.max(12, Math.floor(Math.min(availH / H, availW / W)));
   bc.style.width = cs * W + 'px'; bc.style.height = cs * H + 'px'; bc.width = cs * W * dpr; bc.height = cs * H * dpr; bx.setTransform(dpr, 0, 0, dpr, 0, 0);
   mini = Math.min(16, Math.floor((aw - 10) / 4.4), Math.floor(cs * .7));
@@ -202,7 +203,10 @@ function loop(t) {
     if (nd != null && nd < 4 && nd > 0 && warned !== audio.dropIdx) { warned = audio.dropIdx; toast('Se acerca el drop…'); stage.warp = Math.max(stage.warp || 0, .25); }
     const m = game.mission; if (m) $('mbar').firstElementChild.style.width = Math.max(0, m.left / (45000 + (m.n > 1 ? 15000 : 0))) * 100 + '%';
   }
-  for (const b of audio.popBeats()) { stage.beat(b); boardPulse = Math.max(boardPulse, b.soft ? .25 : .45); }
+  for (const b of audio.popBeats()) { stage.beat(b); boardPulse = Math.max(boardPulse, b.soft ? .25 : .45); rimKick = Math.max(rimKick, b.soft ? .5 : 1); }
+  // borde neón: avanza despacio y da un salto con cada golpe de la música
+  rimKick = Math.max(0, rimKick - dt / 260); rimAng = (rimAng + dt * (.012 + rimKick * (reduce ? .02 : .2)) * (game.climax > 0 ? 2 : 1)) % 360;
+  wrapEl.style.setProperty('--rim', rimAng.toFixed(1) + 'deg'); wrapEl.style.setProperty('--rp', rimKick.toFixed(3));
   stage.energy = game.energy || 0;
   stage.draw(dt, t); draw(dt, t);
   shake = Math.max(0, shake - dt / 40); boardPulse = Math.max(0, boardPulse - dt / 300);

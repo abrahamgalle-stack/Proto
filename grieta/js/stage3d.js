@@ -1,8 +1,9 @@
 // Escenario 3D con WebGL (Three.js) y resplandor real (bloom).
-// Cinco mundos, uno por acto, inspirados en las referencias de Abraham:
+// Mundos, uno por acto, inspirados en las referencias de Abraham:
 // túnel de triángulos, ciudad neón, cristales holográficos, muro de cubos, galaxia de partículas,
 // hexágonos rojos, portal de anillos, ciudad al atardecer, luces simétricas, circuito blanco y negro,
-// fuego de colores, matriz de puntos, infinito de neón, túnel de cubos verdes y avenida con lluvia.
+// fuego de colores, matriz de puntos, infinito de neón, túnel de cubos verdes y avenida con lluvia,
+// y diez más en worlds2.js (uno por cada imagen de referencia: 25 en total).
 // Misma interfaz que Stage (stage.js): setAct, beat, shock, drop, energy, draw.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -10,6 +11,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ACTS } from './stage.js';
+import { extraWorlds } from './worlds2.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile = matchMedia('(pointer: coarse)').matches;
@@ -29,7 +31,7 @@ export class Stage3D {
     this.U = { t: { value: 0 }, pulse: { value: 0 }, ac: { value: this.ac }, energy: { value: 0 } };
     this.smoke(); this.streaks(); this.shocks = [];
     this.worlds = [this.tunnel(), this.city(), this.crystals(), this.cubes(), this.galaxy(), this.hexes(), this.portal(), this.sunset(), this.symmetry(),
-      this.circuit(), this.fire(), this.dots(), this.infinity(), this.cubeTunnel(), this.avenue()];
+      this.circuit(), this.fire(), this.dots(), this.infinity(), this.cubeTunnel(), this.avenue(), ...extraWorlds(this)];
     this.worlds.forEach((w, i) => { w.g.visible = i === 0; s.add(w.g); });
     this.comp = new EffectComposer(r);
     this.comp.addPass(new RenderPass(s, this.cam));
