@@ -17,6 +17,16 @@ export const ACTS = [
   { name: 'Infinito', ac: '#22e4ff', sky: ['#04020c', '#120a26', '#1e0c3a'] },
   { name: 'Túnel verde', ac: '#2dffb0', sky: ['#00050a', '#021a1c', '#043a34'] },
   { name: 'Avenida', ac: '#ff3d9a', sky: ['#01030a', '#0a0a26', '#1a0a3a'] },
+  { name: 'Ronroneo', ac: '#c9a0ff', sky: ['#0c0814', '#2a1a40', '#5a4278'] },
+  { name: 'Felino', ac: '#ff4df0', sky: ['#05020e', '#1a0a30', '#3a1452'] },
+  { name: 'Relieve', ac: '#c8ccd6', sky: ['#050505', '#141416', '#26262a'] },
+  { name: 'Humo', ac: '#ff4d6d', sky: ['#02020a', '#140616', '#2a0a1e'] },
+  { name: 'Hiperespacio', ac: '#ff3df0', sky: ['#000004', '#0a0418', '#1a0830'] },
+  { name: 'Prisma', ac: '#22e4ff', sky: ['#02000a', '#0c0626', '#1a0a44'] },
+  { name: 'Laboratorio', ac: '#3dd8ff', sky: ['#01040a', '#0a1426', '#1a1040'] },
+  { name: 'Abismo', ac: '#1fffc0', sky: ['#000604', '#021612', '#06302a'] },
+  { name: 'Mirador', ac: '#3d8bff', sky: ['#01030a', '#06122a', '#10224a'] },
+  { name: 'Ciudadela', ac: '#a98bff', sky: ['#0a0814', '#241a40', '#5a4a80'] },
 ];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
