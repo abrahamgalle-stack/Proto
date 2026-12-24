@@ -13,8 +13,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 let cs = 24, dpr = Math.min(2, devicePixelRatio || 1), mini = 14;
 // los cubitos cambian de color con la música: en cada compás todos avanzan un color dentro de la paleta de Abraham
-// (rojo, cian, púrpura, rosa, carmesí, blanco), y en cada golpe brillan un poco más
-const PAL = ['#ff2a3d', '#1ff4ff', '#a24dff', '#ff5fd2', '#c4103f', '#f4f0ff'];
+// (rojo, cian, púrpura, verde menta, carmesí, azul oscuro, blanco, amarillo suave), y en cada golpe brillan un poco más
+const PAL = ['#ff2a3d', '#1ff4ff', '#a24dff', '#5effc4', '#c4103f', '#2f5bff', '#f4f0ff', '#f0d264'];
 let palShift = 0, tileKick = 0;
 const rc = c => { const i = PAL.indexOf(c); return i < 0 ? c : PAL[(i + palShift) % PAL.length]; };
 let rimAng = 0, rimKick = 0; const wrapEl = document.getElementById('wrap');
@@ -55,9 +55,9 @@ function tile(col, s, ghost) {
   // sombra de caída: 70% más brillante que antes, con relleno suave y halo para que resalte
   if (ghost) { x.shadowColor = col; x.shadowBlur = s * .35; x.fillStyle = hexA(col, .16); x.beginPath(); x.roundRect(X + 2, Y + 2, Z - 4, Z - 4, r); x.fill(); x.strokeStyle = hexA(col, .94); x.lineWidth = 1.6; x.setLineDash([3, 3]); x.stroke(); x.shadowBlur = 0; }
   else {
-    // cristal holográfico: degradado iridiscente alrededor del color de la pieza
+    // cristal holográfico: degradado suave alrededor del color de la pieza (poco giro de tono, para que cada color se vea fiel)
     x.shadowColor = col; x.shadowBlur = s * .55;
-    const g = x.createLinearGradient(X, Y, X + Z, Y + Z); g.addColorStop(0, hexA('#ffffff', .95)); g.addColorStop(.22, hexA(hueShift(col, 40), .9)); g.addColorStop(.55, hexA(col, .85)); g.addColorStop(1, hexA(hueShift(col, -50), .45));
+    const g = x.createLinearGradient(X, Y, X + Z, Y + Z); g.addColorStop(0, hexA('#ffffff', .95)); g.addColorStop(.22, hexA(hueShift(col, 12), .9)); g.addColorStop(.55, hexA(col, .85)); g.addColorStop(1, hexA(hueShift(col, -12), .5));
     x.fillStyle = g; x.beginPath(); x.roundRect(X, Y, Z, Z, r); x.fill(); x.shadowBlur = 0;
     x.strokeStyle = hexA('#ffffff', .7); x.lineWidth = 1; x.stroke();
     // faceta interior

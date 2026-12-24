@@ -6,16 +6,16 @@ export const PIECES = {
   I: { m: [[0, 1], [1, 1], [2, 1], [3, 1]], box: 4, c: '#1ff4ff' },
   O: { m: [[1, 0], [2, 0], [1, 1], [2, 1]], box: 4, c: '#f4f0ff' },
   T: { m: [[1, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#a24dff' },
-  S: { m: [[1, 0], [2, 0], [0, 1], [1, 1]], box: 3, c: '#ff5fd2' },
+  S: { m: [[1, 0], [2, 0], [0, 1], [1, 1]], box: 3, c: '#5effc4' },
   Z: { m: [[0, 0], [1, 0], [1, 1], [2, 1]], box: 3, c: '#ff2a3d' },
   J: { m: [[0, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#c4103f' },
-  L: { m: [[2, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#1ff4ff' },
-  D: { m: [[0, 0]], box: 1, c: '#f4f0ff' },                 // un cuadrito
-  V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#ff5fd2' },  // tres en ángulo de 90°
+  L: { m: [[2, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#2f5bff' },
+  D: { m: [[0, 0]], box: 1, c: '#5effc4' },                 // un cuadrito
+  V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#f0d264' },  // tres en ángulo de 90°
   B: { m: [[0, 0], [1, 0]], box: 2, c: '#a24dff' },          // dos en línea
-  Y: { m: [[0, 0], [2, 0], [1, 1]], box: 3, c: '#c4103f' },  // V abierta: dos arriba y uno abajo al centro, unidos por las esquinas
+  Y: { m: [[0, 0], [2, 0], [1, 1]], box: 3, c: '#f0d264' },  // V abierta: dos arriba y uno abajo al centro, unidos por las esquinas
 };
-// colores elegidos por Abraham: rojo, cian, púrpura, rosa, carmesí y blanco
+// colores elegidos por Abraham: rojo, cian, púrpura, carmesí, blanco, verde menta, azul oscuro y amarillo suave (sin rosa)
 export const KEYS = Object.keys(PIECES);
 export const NAMES = { D: 'punto', V: 'ángulo', B: 'dúo', Y: 'V abierta' };
 // dificultad: g multiplica el tiempo de caída, lines = filas por nivel, lock = retraso de bloqueo (ms)
