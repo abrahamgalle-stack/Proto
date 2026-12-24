@@ -6,16 +6,18 @@ export const PIECES = {
   I: { m: [[0, 1], [1, 1], [2, 1], [3, 1]], box: 4, c: '#1ff4ff' },
   O: { m: [[1, 0], [2, 0], [1, 1], [2, 1]], box: 4, c: '#f4f0ff' },
   T: { m: [[1, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#a24dff' },
-  S: { m: [[1, 0], [2, 0], [0, 1], [1, 1]], box: 3, c: '#ff5fd2' },
+  S: { m: [[1, 0], [2, 0], [0, 1], [1, 1]], box: 3, c: '#5effc4' },
   Z: { m: [[0, 0], [1, 0], [1, 1], [2, 1]], box: 3, c: '#ff2a3d' },
   J: { m: [[0, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#c4103f' },
-  L: { m: [[2, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#1ff4ff' },
-  D: { m: [[0, 0]], box: 1, c: '#f4f0ff' },                 // un cuadrito
-  V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#ff5fd2' },  // tres en ángulo de 90°
+  L: { m: [[2, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#2f5bff' },
+  D: { m: [[0, 0]], box: 1, c: '#5effc4' },                 // un cuadrito
+  V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#f0d264' },  // tres en ángulo de 90°
+  B: { m: [[0, 0], [1, 0]], box: 2, c: '#a24dff' },          // dos en línea
+  Y: { m: [[0, 0], [2, 0], [1, 1]], box: 3, c: '#f0d264' },  // V abierta: dos arriba y uno abajo al centro, unidos por las esquinas
 };
-// colores elegidos por Abraham: rojo, cian, púrpura, rosa, carmesí y blanco
+// colores elegidos por Abraham: rojo, cian, púrpura, carmesí, blanco, verde menta, azul oscuro y amarillo suave (sin rosa)
 export const KEYS = Object.keys(PIECES);
-export const NAMES = { D: 'punto', V: 'ángulo' };
+export const NAMES = { D: 'punto', V: 'ángulo', B: 'dúo', Y: 'V abierta' };
 // dificultad: g multiplica el tiempo de caída, lines = filas por nivel, lock = retraso de bloqueo (ms)
 export const DIFFS = {
   facil: { name: 'Fácil', g: 1.35, lines: 12, lock: 650 },
@@ -23,7 +25,7 @@ export const DIFFS = {
   dificil: { name: 'Difícil', g: .72, lines: 8, lock: 420 },
   infierno: { name: 'Infierno', g: .5, lines: 6, lock: 340 },
 };
-// el éxtasis dura 15 segundos
+// el éxtasis dura 7 segundos
 
 // Precalcula las 4 orientaciones de cada pieza girando dentro de su caja,
 // igual para todas: así las piezas nuevas giran sobre su centro como las demás.
@@ -40,6 +42,8 @@ const MISSIONS = [
   { id: 'cb3', t: 'Encadena un combo de 3', n: 1, ev: (e) => e.type === 'clear' && e.combo >= 3, min: 2 },
   { id: 'dot', t: 'Cierra una fila con la pieza punto', n: 1, ev: (e) => e.type === 'clear' && e.k === 'D' },
   { id: 'ang', t: 'Cierra una fila con la pieza ángulo', n: 1, ev: (e) => e.type === 'clear' && e.k === 'V' },
+  { id: 'duo', t: 'Cierra una fila con la pieza dúo', n: 1, ev: (e) => e.type === 'clear' && e.k === 'B' },
+  { id: 'vab', t: 'Cierra una fila con la V abierta', n: 1, ev: (e) => e.type === 'clear' && e.k === 'Y' },
   { id: 'beat4', t: 'Suelta 4 piezas en el ritmo', n: 4, ev: (e) => e.type === 'beat' },
   { id: 'lines6', t: 'Limpia 6 filas', n: 6, ev: (e) => e.type === 'clear' ? e.n : 0 },
   { id: 'hold2', t: 'Usa la pieza guardada 2 veces', n: 2, ev: (e) => e.type === 'hold' },
@@ -47,7 +51,7 @@ const MISSIONS = [
   { id: 'low', t: 'Deja la torre por debajo de la mitad', n: 1, ev: (e) => e.type === 'lock' && e.height <= 8 && e.height > 0, min: 2 },
 ];
 
-const ECSTASY_MS = 15000;
+const ECSTASY_MS = 7000;
 
 export class Game {
   constructor(on) { this.on = on || (() => {}); this.best = 0; this.state = 'menu'; this.diff = DIFFS.normal; this.musicDrops = false; }
@@ -60,7 +64,7 @@ export class Game {
     this.spawn(this.take()); this.state = 'play';
   }
   get mult() { return this.climax > 0 ? (this.charged ? 3 : 2) : 1; }
-  // bolsa de 9: cada pieza sale exactamente una vez por ronda, y nunca dos iguales seguidas entre rondas
+  // bolsa de 11: cada pieza sale exactamente una vez por ronda, y nunca dos iguales seguidas entre rondas
   refill() {
     const b = KEYS.slice();
     for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; }
@@ -93,8 +97,8 @@ export class Game {
     if (!this.canHold) return false; const k = this.cur.k;
     this.spawn(this.held || this.take()); this.held = k; this.canHold = false; this.emit({ type: 'hold' }); return true;
   }
-  // en el éxtasis las piezas caen 3 veces más rápido
-  speed() { return Math.max(45, 850 * Math.pow(.86, this.level - 1) * this.diff.g) / (this.climax > 0 ? 3 : 1); }
+  // en el éxtasis las piezas caen 4 veces más rápido
+  speed() { return Math.max(45, 850 * Math.pow(.86, this.level - 1) * this.diff.g) / (this.climax > 0 ? 4 : 1); }
   tick(dt, soft, beatErr) {
     if (this.state !== 'play') return;
     if (this.climax > 0) {
@@ -156,7 +160,7 @@ export class Game {
       if (this.musicDrops) this.charged = true; else this.on({ type: 'full' });
     }
   }
-  // el éxtasis dura 15 segundos y las piezas caen 3 veces más rápido
+  // el éxtasis dura 7 segundos y las piezas caen 4 veces más rápido
   ecstasy() { if (this.state !== 'play' || this.climax > 0) return; this.climax = ECSTASY_MS; this.on({ type: 'climax', charged: this.charged }); }
   nextMission(delay = 1) {
     const pool = MISSIONS.filter(m => (!m.min || this.level >= m.min) && m.id !== this.mission?.id);
