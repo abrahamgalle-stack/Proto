@@ -283,7 +283,7 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => (game.state === 'play' || game.state === 'pause') ? game.snapshot() : {});
 $('loading')?.remove();
 function boot(d) {
-  if (d && d.grid) { game.restore(d); show('Pausa', 'La pista te espera.', 'Seguir'); const a = (game.level - 1) % ACTS.length; stage.setAct(a); stage.mix = 1; setAccent(ACTS[a].ac); }
+  if (d && d.grid && game.restore(d) !== false) { show('Pausa', 'La pista te espera.', 'Seguir'); const a = (game.level - 1) % ACTS.length; stage.setAct(a); stage.mix = 1; setAccent(ACTS[a].ac); }
   ui(); size(); requestAnimationFrame(loop);
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
