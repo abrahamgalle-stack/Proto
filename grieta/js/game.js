@@ -13,11 +13,11 @@ export const PIECES = {
   D: { m: [[0, 0]], box: 1, c: '#5effc4' },                 // un cuadrito
   V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#f0d264' },  // tres en ángulo de 90°
   B: { m: [[0, 0], [1, 0]], box: 2, c: '#a24dff' },          // dos en línea
-  Y: { m: [[0, 0], [2, 0], [1, 1]], box: 3, c: '#f0d264' },  // V abierta: dos arriba y uno abajo al centro, unidos por las esquinas
+  Y: { m: [[0, 0], [1, 1]], box: 2, c: '#f0d264' },          // diagonal \: dos cuadritos unidos por la esquina
 };
 // colores elegidos por Abraham: rojo, cian, púrpura, carmesí, blanco, verde menta, azul oscuro y amarillo suave (sin rosa)
 export const KEYS = Object.keys(PIECES);
-export const NAMES = { D: 'punto', V: 'ángulo', B: 'dúo', Y: 'V abierta' };
+export const NAMES = { D: 'punto', V: 'ángulo', B: 'dúo', Y: 'diagonal' };
 // dificultad: g multiplica el tiempo de caída, lines = filas por nivel, lock = retraso de bloqueo (ms)
 export const DIFFS = {
   facil: { name: 'Fácil', g: 1.35, lines: 12, lock: 650 },
@@ -43,7 +43,7 @@ const MISSIONS = [
   { id: 'dot', t: 'Cierra una fila con la pieza punto', n: 1, ev: (e) => e.type === 'clear' && e.k === 'D' },
   { id: 'ang', t: 'Cierra una fila con la pieza ángulo', n: 1, ev: (e) => e.type === 'clear' && e.k === 'V' },
   { id: 'duo', t: 'Cierra una fila con la pieza dúo', n: 1, ev: (e) => e.type === 'clear' && e.k === 'B' },
-  { id: 'vab', t: 'Cierra una fila con la V abierta', n: 1, ev: (e) => e.type === 'clear' && e.k === 'Y' },
+  { id: 'vab', t: 'Cierra una fila con la diagonal', n: 1, ev: (e) => e.type === 'clear' && e.k === 'Y' },
   { id: 'beat4', t: 'Suelta 4 piezas en el ritmo', n: 4, ev: (e) => e.type === 'beat' },
   { id: 'lines6', t: 'Limpia 6 filas', n: 6, ev: (e) => e.type === 'clear' ? e.n : 0 },
   { id: 'hold2', t: 'Usa la pieza guardada 2 veces', n: 2, ev: (e) => e.type === 'hold' },
