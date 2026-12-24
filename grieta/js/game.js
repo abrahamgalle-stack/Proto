@@ -25,7 +25,7 @@ export const DIFFS = {
   dificil: { name: 'Difícil', g: .72, lines: 8, lock: 420 },
   infierno: { name: 'Infierno', g: .5, lines: 6, lock: 340 },
 };
-// el éxtasis dura 15 segundos
+// el éxtasis dura 7 segundos
 
 // Precalcula las 4 orientaciones de cada pieza girando dentro de su caja,
 // igual para todas: así las piezas nuevas giran sobre su centro como las demás.
@@ -51,7 +51,7 @@ const MISSIONS = [
   { id: 'low', t: 'Deja la torre por debajo de la mitad', n: 1, ev: (e) => e.type === 'lock' && e.height <= 8 && e.height > 0, min: 2 },
 ];
 
-const ECSTASY_MS = 15000;
+const ECSTASY_MS = 7000;
 
 export class Game {
   constructor(on) { this.on = on || (() => {}); this.best = 0; this.state = 'menu'; this.diff = DIFFS.normal; this.musicDrops = false; }
@@ -97,8 +97,8 @@ export class Game {
     if (!this.canHold) return false; const k = this.cur.k;
     this.spawn(this.held || this.take()); this.held = k; this.canHold = false; this.emit({ type: 'hold' }); return true;
   }
-  // en el éxtasis las piezas caen 3 veces más rápido
-  speed() { return Math.max(45, 850 * Math.pow(.86, this.level - 1) * this.diff.g) / (this.climax > 0 ? 3 : 1); }
+  // en el éxtasis las piezas caen 4 veces más rápido
+  speed() { return Math.max(45, 850 * Math.pow(.86, this.level - 1) * this.diff.g) / (this.climax > 0 ? 4 : 1); }
   tick(dt, soft, beatErr) {
     if (this.state !== 'play') return;
     if (this.climax > 0) {
@@ -160,7 +160,7 @@ export class Game {
       if (this.musicDrops) this.charged = true; else this.on({ type: 'full' });
     }
   }
-  // el éxtasis dura 15 segundos y las piezas caen 3 veces más rápido
+  // el éxtasis dura 7 segundos y las piezas caen 4 veces más rápido
   ecstasy() { if (this.state !== 'play' || this.climax > 0) return; this.climax = ECSTASY_MS; this.on({ type: 'climax', charged: this.charged }); }
   nextMission(delay = 1) {
     const pool = MISSIONS.filter(m => (!m.min || this.level >= m.min) && m.id !== this.mission?.id);

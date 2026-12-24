@@ -112,7 +112,7 @@ function onEvent(e) {
     case 'full': if (!audio.media) { if (audio.mode === 'play') { audio.build(); banner('Carga llena', 'Prepárate para el drop…'); } } else game.ecstasy(); break;
     case 'climax':
       stage.drop = true; if (audio.media) audio.mode = 'drop';
-      banner('ÉXTASIS', '15 s · caída ×3 · ' + (e.charged ? 'puntos ×3' : 'puntos ×2')); vibe([30, 40, 60]);
+      banner('ÉXTASIS', '7 s · caída ×4 · ' + (e.charged ? 'puntos ×3' : 'puntos ×2')); vibe([30, 40, 60]);
       $('energy').classList.add('hot'); break;
     case 'climaxEnd': audio.endDrop(); stage.drop = false; $('energy').classList.remove('hot'); audio.setEnergy(0); break;
     case 'mission': setMission(e.m); break;
