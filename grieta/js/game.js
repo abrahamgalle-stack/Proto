@@ -12,10 +12,12 @@ export const PIECES = {
   L: { m: [[2, 0], [0, 1], [1, 1], [2, 1]], box: 3, c: '#1ff4ff' },
   D: { m: [[0, 0]], box: 1, c: '#f4f0ff' },                 // un cuadrito
   V: { m: [[0, 0], [0, 1], [1, 1]], box: 2, c: '#ff5fd2' },  // tres en ángulo de 90°
+  B: { m: [[0, 0], [1, 0]], box: 2, c: '#a24dff' },          // dos en línea
+  Y: { m: [[0, 0], [2, 0], [1, 1]], box: 3, c: '#c4103f' },  // V abierta: dos arriba y uno abajo al centro, unidos por las esquinas
 };
 // colores elegidos por Abraham: rojo, cian, púrpura, rosa, carmesí y blanco
 export const KEYS = Object.keys(PIECES);
-export const NAMES = { D: 'punto', V: 'ángulo' };
+export const NAMES = { D: 'punto', V: 'ángulo', B: 'dúo', Y: 'V abierta' };
 // dificultad: g multiplica el tiempo de caída, lines = filas por nivel, lock = retraso de bloqueo (ms)
 export const DIFFS = {
   facil: { name: 'Fácil', g: 1.35, lines: 12, lock: 650 },
@@ -40,6 +42,8 @@ const MISSIONS = [
   { id: 'cb3', t: 'Encadena un combo de 3', n: 1, ev: (e) => e.type === 'clear' && e.combo >= 3, min: 2 },
   { id: 'dot', t: 'Cierra una fila con la pieza punto', n: 1, ev: (e) => e.type === 'clear' && e.k === 'D' },
   { id: 'ang', t: 'Cierra una fila con la pieza ángulo', n: 1, ev: (e) => e.type === 'clear' && e.k === 'V' },
+  { id: 'duo', t: 'Cierra una fila con la pieza dúo', n: 1, ev: (e) => e.type === 'clear' && e.k === 'B' },
+  { id: 'vab', t: 'Cierra una fila con la V abierta', n: 1, ev: (e) => e.type === 'clear' && e.k === 'Y' },
   { id: 'beat4', t: 'Suelta 4 piezas en el ritmo', n: 4, ev: (e) => e.type === 'beat' },
   { id: 'lines6', t: 'Limpia 6 filas', n: 6, ev: (e) => e.type === 'clear' ? e.n : 0 },
   { id: 'hold2', t: 'Usa la pieza guardada 2 veces', n: 2, ev: (e) => e.type === 'hold' },
@@ -60,7 +64,7 @@ export class Game {
     this.spawn(this.take()); this.state = 'play';
   }
   get mult() { return this.climax > 0 ? (this.charged ? 3 : 2) : 1; }
-  // bolsa de 9: cada pieza sale exactamente una vez por ronda, y nunca dos iguales seguidas entre rondas
+  // bolsa de 11: cada pieza sale exactamente una vez por ronda, y nunca dos iguales seguidas entre rondas
   refill() {
     const b = KEYS.slice();
     for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; }

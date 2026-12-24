@@ -12,6 +12,11 @@ catch (e) { console.warn('Escenario 3D no disponible:', e); const c = document.c
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 let cs = 24, dpr = Math.min(2, devicePixelRatio || 1), mini = 14;
+// los cubitos cambian de color con la música: en cada compás todos avanzan un color dentro de la paleta de Abraham
+// (rojo, cian, púrpura, rosa, carmesí, blanco), y en cada golpe brillan un poco más
+const PAL = ['#ff2a3d', '#1ff4ff', '#a24dff', '#ff5fd2', '#c4103f', '#f4f0ff'];
+let palShift = 0, tileKick = 0;
+const rc = c => { const i = PAL.indexOf(c); return i < 0 ? c : PAL[(i + palShift) % PAL.length]; };
 let rimAng = 0, rimKick = 0; const wrapEl = document.getElementById('wrap');
 let parts = [], pops = [], beams = [], shake = 0, boardPulse = 0, soft = false, rep = {}, last = 0;
 let best = 0; try { best = +localStorage.getItem('grieta-best') || 0; } catch (e) {}
@@ -152,11 +157,11 @@ function draw(dt, t) {
   for (let i = 1; i < W; i++) { bx.beginPath(); bx.moveTo(i * cs + .5, 0); bx.lineTo(i * cs + .5, h); bx.stroke(); }
   for (let j = 1; j < H; j++) { bx.beginPath(); bx.moveTo(0, j * cs + .5); bx.lineTo(w, j * cs + .5); bx.stroke(); }
   if (game.grid) {
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = game.grid[y][x]; if (c) drawTile(bx, c, x * cs, y * cs, cs); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = game.grid[y][x]; if (c) drawTile(bx, rc(c), x * cs, y * cs, cs, 1 + tileKick * .43); }
     if (game.cur && game.state !== 'over') {
       const act = game.active();
-      for (const p of act) for (const [a, b] of p.ghost) if (b >= 0) drawTile(bx, PIECES[p.k].c, a * cs, b * cs, cs, 1, true);
-      for (const p of act) for (const [a, b] of p.cells) if (b >= 0) drawTile(bx, PIECES[p.k].c, a * cs, b * cs, cs);
+      for (const p of act) for (const [a, b] of p.ghost) if (b >= 0) drawTile(bx, rc(PIECES[p.k].c), a * cs, b * cs, cs, 1, true);
+      for (const p of act) for (const [a, b] of p.cells) if (b >= 0) drawTile(bx, rc(PIECES[p.k].c), a * cs, b * cs, cs, 1 + tileKick * .43);
     }
   }
   bx.globalCompositeOperation = 'lighter';
@@ -186,7 +191,7 @@ function miniDraw(x, k, top, s, dim) {
   const m = shape(k, 0), xs = m.map(p => p[0]), ys = m.map(p => p[1]);
   const mnx = Math.min(...xs), mny = Math.min(...ys), mw = Math.max(...xs) - mnx + 1, mh = Math.max(...ys) - mny + 1;
   const ox = (s * 4.4 - mw * s) / 2, oy = top + (s * 3 - mh * s) / 2;
-  for (const [a, b] of m) drawTile(x, PIECES[k].c, ox + (a - mnx) * s, oy + (b - mny) * s, s, dim ? .3 : 1);
+  for (const [a, b] of m) drawTile(x, rc(PIECES[k].c), ox + (a - mnx) * s, oy + (b - mny) * s, s, dim ? .3 : 1);
 }
 
 // ---------- bucle ----------
@@ -203,9 +208,9 @@ function loop(t) {
     if (nd != null && nd < 4 && nd > 0 && warned !== audio.dropIdx) { warned = audio.dropIdx; toast('Se acerca el drop…'); stage.warp = Math.max(stage.warp || 0, .25); }
     const m = game.mission; if (m) $('mbar').firstElementChild.style.width = Math.max(0, m.left / (45000 + (m.n > 1 ? 15000 : 0))) * 100 + '%';
   }
-  for (const b of audio.popBeats()) { stage.beat(b); boardPulse = Math.max(boardPulse, b.soft ? .25 : .45); rimKick = Math.max(rimKick, b.soft ? .5 : 1); }
+  for (const b of audio.popBeats()) { stage.beat(b); boardPulse = Math.max(boardPulse, b.soft ? .25 : .45); rimKick = Math.max(rimKick, b.soft ? .5 : 1); if (!b.soft) { tileKick = 1; if (!b.i) palShift = (palShift + 1) % PAL.length; } }
   // borde neón: avanza despacio y da un salto con cada golpe de la música
-  rimKick = Math.max(0, rimKick - dt / 260); rimAng = (rimAng + dt * (.012 + rimKick * (reduce ? .02 : .2)) * (game.climax > 0 ? 2 : 1)) % 360;
+  rimKick = Math.max(0, rimKick - dt / 260); tileKick = Math.max(0, tileKick - dt / 220); rimAng = (rimAng + dt * (.012 + rimKick * (reduce ? .02 : .2)) * (game.climax > 0 ? 2 : 1)) % 360;
   wrapEl.style.setProperty('--rim', rimAng.toFixed(1) + 'deg'); wrapEl.style.setProperty('--rp', rimKick.toFixed(3));
   stage.energy = game.energy || 0;
   stage.draw(dt, t); draw(dt, t);
