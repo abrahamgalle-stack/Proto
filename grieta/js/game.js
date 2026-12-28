@@ -96,7 +96,11 @@ export class Game {
     this.spawn(this.held || this.take()); this.held = k; this.canHold = false; this.emit({ type: 'hold' }); return true;
   }
   // en el éxtasis las piezas caen 4 veces más rápido
-  speed() { return Math.max(45, 850 * Math.pow(.86, this.level - 1) * this.diff.g) / (this.climax > 0 ? 4 : 1); }
+  // hasta las 100 filas (nivel 11) la caída acelera un 9% por nivel; desde ahí, un 14% por nivel como antes
+  speed() {
+    const L = this.level - 1, soft = Math.min(L, 10), hard = Math.max(0, L - 10);
+    return Math.max(45, 850 * Math.pow(.91, soft) * Math.pow(.86, hard) * this.diff.g) / (this.climax > 0 ? 4 : 1);
+  }
   tick(dt, soft, beatErr) {
     if (this.state !== 'play') return;
     if (this.climax > 0) {
