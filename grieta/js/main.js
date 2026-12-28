@@ -17,7 +17,9 @@ let cs = 24, dpr = Math.min(2, devicePixelRatio || 1), mini = 14;
 const PAL = ['#ff2a3d', '#1ff4ff', '#a24dff', '#5effc4', '#c4103f', '#2f5bff', '#f4f0ff', '#f0d264'];
 let palShift = 0, tileKick = 0;
 const rc = c => { const i = PAL.indexOf(c); return i < 0 ? c : PAL[(i + palShift) % PAL.length]; };
-let rimAng = 0, rimKick = 0; const wrapEl = document.getElementById('wrap');
+let rimAng = 0, rimKick = 0, rimT = 0, avgDt = 16, stageDt = 0, frameN = 0; const wrapEl = document.getElementById('wrap');
+// los avisos (canción, drop, actos) van dentro del tablero, en su parte de arriba
+wrapEl.append(document.getElementById('banner'), document.getElementById('toast'));
 let parts = [], pops = [], beams = [], shake = 0, boardPulse = 0, soft = false, rep = {}, last = 0;
 let best = 0; try { best = +localStorage.getItem('grieta-best') || 0; } catch (e) {}
 
@@ -86,6 +88,7 @@ function size() {
   bc.style.width = cs * W + 'px'; bc.style.height = cs * H + 'px'; bc.width = cs * W * dpr; bc.height = cs * H * dpr; bx.setTransform(dpr, 0, 0, dpr, 0, 0);
   mini = Math.min(16, Math.floor((aw - 10) / 4.4), Math.floor(cs * .7));
   for (const [c, x, h] of [[nc, nx, mini * 3 * 3 + mini * 1.4], [hc, hx, mini * 3]]) { c.style.width = mini * 4.4 + 'px'; c.style.height = h + 'px'; c.width = mini * 4.4 * dpr; c.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  miniKey = '';
 }
 addEventListener('resize', size);
 
@@ -132,7 +135,8 @@ const origEmit = game.emit.bind(game);
 game.emit = ev => { if (ev.type === 'beat') { audio.play('beat'); pop(ev.streak > 1 ? `En el ritmo ×${Math.min(5, ev.streak)}` : 'En el ritmo', game.cur.y + 1, '+' + ev.pts, false, true); boardPulse = Math.max(boardPulse, .7); } origEmit(ev); };
 
 function setMission(m) { if (!m) return; const prog = m.n > 1 ? ` ${Math.min(m.p, m.n)}/${m.n}` : ''; $('mtxt').textContent = 'Misión: ' + m.t + prog; }
-function setAccent(c) { document.documentElement.style.setProperty('--ac', c); }
+let acNow = '#7fe7ff';
+function setAccent(c) { acNow = c; document.documentElement.style.setProperty('--ac', c); }
 function pop(t, row, sub, big, small) { pops.push({ t, sub, y: (row + .5) * cs, life: 1, big, small }); }
 function burst(x, y, col, n) { if (reduce) n = 2; for (let i = 0; i < n; i++) parts.push({ x: (x + .5) * cs, y: (y + .5) * cs, vx: (Math.random() - .5) * 7, vy: -Math.random() * 5 - 1, l: 1, c: col, s: 1.5 + Math.random() * 2.5 }); }
 function vibe(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
@@ -146,16 +150,27 @@ function ui() {
 }
 
 // ---------- dibujo del tablero ----------
+let bgCache = null, miniKey = '';
+function boardBg(w, h) {
+  if (bgCache && bgCache.w === w && bgCache.h === h && bgCache.d === dpr) return bgCache.c;
+  const c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr);
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030a5c'); g.addColorStop(1, '#05040f56'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = hexA('#ffffff', .05); x.lineWidth = 1; x.beginPath();
+  for (let i = 1; i < W; i++) { x.moveTo(i * cs + .5, 0); x.lineTo(i * cs + .5, h); }
+  for (let j = 1; j < H; j++) { x.moveTo(0, j * cs + .5); x.lineTo(w, j * cs + .5); }
+  x.stroke(); bgCache = { c, w, h, d: dpr }; return c;
+}
+// escribe en la pantalla solo si el texto o el ancho cambió (evita trabajo del navegador en cada cuadro)
+const shown = {};
+function setText(id, v) { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }
+function setWidth(id, v) { v = Math.round(v * 10) / 10; if (shown[id + 'w'] !== v) { shown[id + 'w'] = v; $(id).firstElementChild.style.width = v + '%'; } }
 function draw(dt, t) {
   const w = cs * W, h = cs * H;
   bx.save(); bx.clearRect(0, 0, w, h);
   if (shake > 0 && !reduce) bx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
-  const ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#7fe7ff';
-  // cristal del tablero
-  const g = bx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030a5c'); g.addColorStop(1, '#05040f56'); bx.fillStyle = g; bx.fillRect(0, 0, w, h);
-  bx.strokeStyle = hexA('#ffffff', .05); bx.lineWidth = 1;
-  for (let i = 1; i < W; i++) { bx.beginPath(); bx.moveTo(i * cs + .5, 0); bx.lineTo(i * cs + .5, h); bx.stroke(); }
-  for (let j = 1; j < H; j++) { bx.beginPath(); bx.moveTo(0, j * cs + .5); bx.lineTo(w, j * cs + .5); bx.stroke(); }
+  const ac = acNow;
+  // cristal del tablero con su cuadrícula: se dibuja una vez por tamaño y se copia en cada cuadro
+  bx.drawImage(boardBg(w, h), 0, 0, w, h);
   if (game.grid) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = game.grid[y][x]; if (c) drawTile(bx, rc(c), x * cs, y * cs, cs, 1 + tileKick * .43); }
     if (game.cur && game.state !== 'over') {
@@ -183,9 +198,12 @@ function draw(dt, t) {
   bx.shadowBlur = 0; bx.globalAlpha = 1; pops = pops.filter(p => p.life > 0);
   bx.restore();
   // siguientes y guardada
-  nx.clearRect(0, 0, nc.width, nc.height); hx.clearRect(0, 0, hc.width, hc.height);
-  if (game.queue) game.queue.slice(0, 3).forEach((k, i) => miniDraw(nx, k, i * (mini * 3 + mini * .7), mini));
-  if (game.held) miniDraw(hx, game.held, 0, mini, !game.canHold);
+  const mk = (game.queue || []).slice(0, 3).join('') + '|' + game.held + game.canHold + palShift + mini;
+  if (mk !== miniKey) {
+    miniKey = mk; nx.clearRect(0, 0, nc.width, nc.height); hx.clearRect(0, 0, hc.width, hc.height);
+    if (game.queue) game.queue.slice(0, 3).forEach((k, i) => miniDraw(nx, k, i * (mini * 3 + mini * .7), mini));
+    if (game.held) miniDraw(hx, game.held, 0, mini, !game.canHold);
+  }
 }
 function miniDraw(x, k, top, s, dim) {
   const m = shape(k, 0), xs = m.map(p => p[0]), ys = m.map(p => p[1]);
@@ -200,20 +218,23 @@ function loop(t) {
   if (game.state === 'play') {
     game.tick(dt, soft); for (const a in rep) { rep[a].t += dt; while (rep[a] && rep[a].t >= 45) { rep[a].t -= 45; act[a](); } }
     if (soft) ui();
-    $('ebar').firstElementChild.style.width = game.energy + '%';
-    $('mult').textContent = '×' + (game.climax > 0 ? game.mult : game.charged ? 3 : 1);
+    setWidth('ebar', game.energy);
+    setText('mult', '×' + (game.climax > 0 ? game.mult : game.charged ? 3 : 1));
     game.musicDrops = audio.hasDrops;
     const nd = audio.nextDropIn();
-    $('elabel').textContent = game.climax > 0 ? 'Éxtasis' : nd != null && nd < 60 ? `Drop ${Math.max(0, Math.ceil(nd))}s` : 'Carga';
+    setText('elabel', game.climax > 0 ? 'Éxtasis' : nd != null && nd < 60 ? `Drop ${Math.max(0, Math.ceil(nd))}s` : 'Carga');
     if (nd != null && nd < 4 && nd > 0 && warned !== audio.dropIdx) { warned = audio.dropIdx; toast('Se acerca el drop…'); stage.warp = Math.max(stage.warp || 0, .25); }
-    const m = game.mission; if (m) $('mbar').firstElementChild.style.width = Math.max(0, m.left / (45000 + (m.n > 1 ? 15000 : 0))) * 100 + '%';
+    const m = game.mission; if (m) setWidth('mbar', Math.max(0, m.left / (45000 + (m.n > 1 ? 15000 : 0))) * 100);
   }
   for (const b of audio.popBeats()) { stage.beat(b); boardPulse = Math.max(boardPulse, b.soft ? .25 : .45); rimKick = Math.max(rimKick, b.soft ? .5 : 1); if (!b.soft) { tileKick = 1; if (!b.i) palShift = (palShift + 1) % PAL.length; } }
   // borde neón: avanza despacio y da un salto con cada golpe de la música
   rimKick = Math.max(0, rimKick - dt / 260); tileKick = Math.max(0, tileKick - dt / 220); rimAng = (rimAng + dt * (.012 + rimKick * (reduce ? .02 : .2)) * (game.climax > 0 ? 2 : 1)) % 360;
-  wrapEl.style.setProperty('--rim', rimAng.toFixed(1) + 'deg'); wrapEl.style.setProperty('--rp', rimKick.toFixed(3));
+  rimT += dt; if (rimT >= 33) { rimT = 0; wrapEl.style.setProperty('--rim', rimAng.toFixed(0) + 'deg'); wrapEl.style.setProperty('--rp', rimKick.toFixed(2)); }
   stage.energy = game.energy || 0;
-  stage.draw(dt, t); draw(dt, t);
+  // si el teléfono no llega a ~45 cuadros por segundo, el escenario de fondo se dibuja uno sí y uno no (el tablero siempre)
+  avgDt += (dt - avgDt) * .05; stageDt += dt;
+  if (!(avgDt > 22 && (frameN++ & 1))) { stage.draw(stageDt, t); stageDt = 0; }
+  draw(dt, t);
   shake = Math.max(0, shake - dt / 40); boardPulse = Math.max(0, boardPulse - dt / 300);
   requestAnimationFrame(loop);
 }

@@ -40,7 +40,7 @@ export class Stage3D {
     addEventListener('resize', () => this.size()); this.size();
   }
   size() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(mobile ? 1.25 : 1.75, devicePixelRatio || 1);
+    const w = innerWidth, h = innerHeight, pr = Math.min(mobile ? 1 : 1.5, devicePixelRatio || 1); // el fondo va detrás del cristal del tablero: no necesita más resolución
     this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.comp.setPixelRatio(pr); this.comp.setSize(w, h);
     this.bloom.resolution.set(w * pr / 2, h * pr / 2);
     this.cam.aspect = w / h; this.cam.fov = w < h ? 80 : 60; this.cam.updateProjectionMatrix();
